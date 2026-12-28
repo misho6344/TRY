@@ -20,13 +20,14 @@
   const navGameBtn = document.getElementById('navGameBtn');
 
   let musicEnabled = true;
-  let currentMusicTrack = '/soundtrack.mp3';
+  let currentMusicTrack = '/sound/soundtrack.mp3';
   const BASE_MUSIC_VOL = 0.13;
   if (bgMusic) bgMusic.volume = BASE_MUSIC_VOL;
 
   const sceneVideo = document.getElementById('sceneVideo');
 
   function syncMusicState() {
+    if (window.GameAudio) window.GameAudio.setMuted(!musicEnabled);
     if (!bgMusic) return;
     if (!musicEnabled) {
       bgMusic.pause();
@@ -57,9 +58,9 @@
     musicToggleBtn.addEventListener('click', () => {
       musicEnabled = !musicEnabled;
       if (musicEnabled) {
-        musicToggleBtn.textContent = '🎵 მუსიკა: ჩართ';
+        musicToggleBtn.textContent = '🔊 ხმა: ჩართ';
       } else {
-        musicToggleBtn.textContent = '🔇 მუსიკა: გამორთ';
+        musicToggleBtn.textContent = '🔇 ხმა: გამორთ';
       }
       syncMusicState();
     });
@@ -307,6 +308,7 @@
   }
 
   function triggerBulletShot(shotNumber) {
+    if (window.GameAudio) window.GameAudio.play('impact', { volume: 0.55, delay: 220 });
     const line = shotNumber === 1 ? bulletLine1 : bulletLine2;
     const burst = shotNumber === 1 ? impactBurst1 : impactBurst2;
     if (line) {
@@ -386,6 +388,7 @@
   }
 
   confirmStartBtn.addEventListener('click', () => {
+    if (window.GameAudio) window.GameAudio.play('cock', { volume: 0.45 });
     runningTargetHint.innerHTML = `მიზანი: <strong>${currentTargetSec} წამი</strong> • დრო დამალულია`;
     if (artStatusText) artStatusText.textContent = 'ტაიმერი გაშვებულია ფონურად...';
     timerStartPerf = performance.now();
@@ -395,6 +398,11 @@
 
   stopTimerBtn.addEventListener('click', async () => {
     if (timerStartPerf === null) return;
+    if (window.GameAudio) {
+      window.GameAudio.play('gunshot', { volume: 0.78 });
+      window.GameAudio.play('whoosh', { volume: 0.2, delay: 110 });
+      window.GameAudio.play('reload', { volume: 0.32, delay: 850 });
+    }
     if (window.Ads) window.Ads.setTimerRunning(false);
     const actualMs = Math.round(performance.now() - timerStartPerf);
     timerStartPerf = null;
@@ -468,6 +476,7 @@
     }
 
     // Miss
+    if (window.GameAudio) window.GameAudio.play('ricochet', { volume: 0.48, delay: 180 });
     if (artStatusText) artStatusText.textContent = 'აცდენა! სცადე ახალი რიცხვით';
     resultIcon.textContent = '💨';
     resultTitle.textContent = 'ცდომილება 1.00 წამზე მეტია!';
@@ -705,11 +714,16 @@
   }
 
   function stopCutscene() {
+    if (window.GameAudio) {
+      window.GameAudio.stopLoop('campfire');
+      window.GameAudio.stopLoop('crickets');
+      window.GameAudio.stopLoop('wind');
+    }
     cutsceneTimers.forEach((id) => clearTimeout(id));
     cutsceneTimers = [];
     stopCampfireCanvas();
     stopSceneVideo();
-    switchMusicTrack('/soundtrack.mp3');
+    switchMusicTrack('/sound/soundtrack.mp3');
     if (dynamicArtCard) dynamicArtCard.classList.remove('cutscene-active');
     if (artSpeechOverlay) artSpeechOverlay.classList.add('hidden');
     if (cutsceneEnv3) cutsceneEnv3.classList.remove('active');
@@ -719,7 +733,12 @@
 
   function playFriendSavedCutscene() {
     stopCutscene();
-    switchMusicTrack('/dialogue_music.mp3');
+    if (window.GameAudio) {
+      window.GameAudio.loop('campfire', 0.24);
+      window.GameAudio.loop('crickets', 0.12);
+      window.GameAudio.loop('wind', 0.09);
+    }
+    switchMusicTrack('/sound/dialogue_music.mp3');
     showGameStage(stateStory);
 
     if (dynamicArtCard) dynamicArtCard.classList.add('cutscene-active');
