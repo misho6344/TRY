@@ -830,7 +830,7 @@
       const adToken = data.ad_token;
       const started = window.Ads.showRewardedAd({
         title: 'ლოდინის შემცირება',
-        text: 'უყურე 15-წამიან რეკლამას და შენი შემდეგი თამაში 35 წუთით ადრე გაიხსნება. შეგიძლია მაქსიმუმ 2-ჯერ.',
+        text: 'უყურე 15-წამიან რეკლამას და შენი შემდეგი თამაში 30 წუთით ადრე გაიხსნება. შეგიძლია მაქსიმუმ 2-ჯერ, ლოდინის პირველ 10 წუთში.',
         onReward: async () => {
           try {
             const claim = await api('/api/ads/reward-claim', {
@@ -840,8 +840,8 @@
             currentUser.cooldown_until = claim.cooldown_until;
             showCooldownAdStatus(
               claim.ads_left > 0
-                ? `✅ ლოდინი 35 წუთით შემცირდა! კიდევ ${claim.ads_left} რეკლამა შეგიძლია.`
-                : '✅ ლოდინი 35 წუთით შემცირდა! ამ ლოდინზე რეკლამის ლიმიტი ამოიწურა.'
+                ? `✅ ლოდინი 30 წუთით შემცირდა! კიდევ ${claim.ads_left} რეკლამა შეგიძლია.`
+                : '✅ ლოდინი 30 წუთით შემცირდა! ამ ლოდინზე რეკლამის ლიმიტი ამოიწურა.'
             );
             if (claim.ads_left <= 0) cooldownAdBtn.classList.add('hidden');
             // If the reduced wait has already ended, go straight back to play

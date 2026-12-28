@@ -189,7 +189,7 @@ app.post('/api/attempts', requireAuth, (req, res) => {
     if (currentHits >= 2) {
       won = true;
       db.prepare(
-        `UPDATE users SET level1_hits = 0, cooldown_ad_count = 0, cooldown_until = datetime('now', '+2 hours') WHERE id = ?`
+        `UPDATE users SET level1_hits = 0, cooldown_ad_count = 0, cooldown_started_at = datetime('now'), cooldown_until = datetime('now', '+2 hours') WHERE id = ?`
       ).run(req.user.id);
       const updated = db.prepare('SELECT cooldown_until FROM users WHERE id = ?').get(req.user.id);
       cooldownUntil = updated?.cooldown_until || null;
@@ -213,12 +213,13 @@ app.post('/api/attempts', requireAuth, (req, res) => {
   });
 });
 
-// ---------- Rewarded ad: shorten the 2-hour cooldown by 35 minutes per ad (2 ads: ends at about 50 minutes) ----------
+// ---------- Rewarded ad: shorten the 2-hour cooldown by 30 minutes per ad, only in the first 10 minutes ----------
 // Demo verification: the server issues a one-time token when the ad starts and
 // only accepts the reward if at least ~15 s have passed. A real ad network must
 // instead send its own server-side callback (SSV) before a reward is granted.
 const AD_REWARD_SECONDS = 15;
-const AD_COOLDOWN_CUT_MS = 35 * 60 * 1000;
+const AD_COOLDOWN_CUT_MS = 30 * 60 * 1000;
+const AD_WINDOW_MS = 10 * 60 * 1000; // ads can only be started in the first 10 minutes of a cooldown
 const AD_MAX_PER_COOLDOWN = 2; // up to 2 ads per cooldown (max 1 hour total)
 const adTokens = new Map(); // token -> { userId, cooldownUntil, issuedAt }
 
@@ -235,7 +236,13 @@ app.post('/api/ads/reward-start', requireAuth, (req, res) => {
   if (!activeUntil || activeUntil <= Date.now()) {
     return res.status(400).json({ error: 'ახლა ლოდინის რეჟიმი არ არის აქტიური' });
   }
-  const row = db.prepare('SELECT cooldown_ad_count FROM users WHERE id = ?').get(req.user.id);
+  const row = db
+    .prepare('SELECT cooldown_ad_count, cooldown_started_at FROM users WHERE id = ?')
+    .get(req.user.id);
+  const startedMs = sqlToMs(row?.cooldown_started_at);
+  if (!startedMs || Date.now() > startedMs + AD_WINDOW_MS) {
+    return res.status(409).json({ error: 'რეკლამის ვადა (ლოდინის პირველი 10 წუთი) ამოიწურა' });
+  }
   if ((row?.cooldown_ad_count || 0) >= AD_MAX_PER_COOLDOWN) {
     return res.status(409).json({ error: 'ამ ლოდინზე რეკლამის ლიმიტი (2-ჯერ) ამოიწურა' });
   }

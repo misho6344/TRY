@@ -53,6 +53,9 @@ if (!userCols.some((c) => c.name === 'level1_hits')) {
 if (!userCols.some((c) => c.name === 'cooldown_reduced_for')) {
   db.exec('ALTER TABLE users ADD COLUMN cooldown_reduced_for TEXT;');
 }
+if (!userCols.some((c) => c.name === 'cooldown_started_at')) {
+  db.exec('ALTER TABLE users ADD COLUMN cooldown_started_at TEXT;');
+}
 if (!userCols.some((c) => c.name === 'cooldown_ad_count')) {
   db.exec('ALTER TABLE users ADD COLUMN cooldown_ad_count INTEGER NOT NULL DEFAULT 0;');
 }
