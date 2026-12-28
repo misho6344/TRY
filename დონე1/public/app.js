@@ -21,7 +21,7 @@
 
   let musicEnabled = true;
   let currentMusicTrack = '/soundtrack.mp3';
-  const BASE_MUSIC_VOL = 0.18;
+  const BASE_MUSIC_VOL = 0.13;
   if (bgMusic) bgMusic.volume = BASE_MUSIC_VOL;
 
   const sceneVideo = document.getElementById('sceneVideo');
