@@ -8,7 +8,7 @@ const {
   createSession,
   getUserByToken,
 } = require('./db');
-const { AD_COOLDOWN_CUT_MS, AD_WINDOW_MS, AD_MAX_PER_COOLDOWN } = require('./ad-config');
+const { AD_COOLDOWN_CUT_MS, AD_MAX_PER_COOLDOWN } = require('./ad-config');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -214,7 +214,7 @@ app.post('/api/attempts', requireAuth, (req, res) => {
   });
 });
 
-// ---------- Rewarded ad: shorten the 2-hour cooldown by 30 minutes per ad, only in the first 10 minutes ----------
+// ---------- Rewarded ad: shorten the 2-hour cooldown by 30 minutes per ad, up to 2 ads ----------
 // Demo verification: the server issues a one-time token when the ad starts and
 // only accepts the reward if at least ~15 s have passed. A real ad network must
 // instead send its own server-side callback (SSV) before a reward is granted.
@@ -235,12 +235,8 @@ app.post('/api/ads/reward-start', requireAuth, (req, res) => {
     return res.status(400).json({ error: 'ახლა ლოდინის რეჟიმი არ არის აქტიური' });
   }
   const row = db
-    .prepare('SELECT cooldown_ad_count, cooldown_started_at FROM users WHERE id = ?')
+    .prepare('SELECT cooldown_ad_count FROM users WHERE id = ?')
     .get(req.user.id);
-  const startedMs = sqlToMs(row?.cooldown_started_at);
-  if (!startedMs || Date.now() > startedMs + AD_WINDOW_MS) {
-    return res.status(409).json({ error: 'რეკლამის ვადა (ლოდინის პირველი 10 წუთი) ამოიწურა' });
-  }
   if ((row?.cooldown_ad_count || 0) >= AD_MAX_PER_COOLDOWN) {
     return res.status(409).json({ error: 'ამ ლოდინზე რეკლამის ლიმიტი (2-ჯერ) ამოიწურა' });
   }
