@@ -24,7 +24,7 @@
       padding: 24px 20px 48px;
       line-height: 1.5;
     }
-    .wrap { max-width: 1120px; margin: 0 auto; }
+    .wrap { max-width: 1280px; margin: 0 auto; }
     .header {
       display: flex;
       justify-content: space-between;
@@ -179,6 +179,7 @@
 
       <section class="card">
         <h2>👥 მომხმარებლები (<span id="userCount">0</span>) • სულ ცდები: <span id="attemptCount">0</span></h2>
+        <div id="adRules" class="sub" style="margin-bottom:12px;"></div>
         <div style="overflow-x:auto;">
           <table>
             <thead>
@@ -188,6 +189,7 @@
                 <th>$1 სტატუსი</th>
                 <th>მოხვედრა</th>
                 <th>საუკეთესო</th>
+                <th>ლოდინი / რეკლამა</th>
                 <th>მოქმედება</th>
               </tr>
             </thead>
@@ -208,6 +210,7 @@
     const usersBody = document.getElementById('usersBody');
     const userCount = document.getElementById('userCount');
     const attemptCount = document.getElementById('attemptCount');
+    let adRules = null;
 
     async function loadData() {
       const res = await fetch('/api/admin/overview');
@@ -240,13 +243,18 @@
       userCount.textContent = data.users.length;
       attemptCount.textContent = data.totalAttempts;
 
+      adRules = data.adRules;
+      document.getElementById('adRules').textContent =
+        `🎬 რეკლამა: ლოდინს ამცირებს ${adRules.cutMs / 60000} წუთით, მაქსიმუმ ${adRules.maxPerCooldown}-ჯერ, მხოლოდ ლოდინის პირველი ${adRules.windowMs / 60000} წუთის განმავლობაში.`;
+
       usersBody.innerHTML = data.users.map(u => `
         <tr>
           <td>#${u.id}</td>
           <td>${u.email}</td>
           <td><span class="pill ${u.has_paid ? 'pill-ok' : 'pill-no'}">${u.has_paid ? 'გადახდილი' : 'არა'}</span></td>
-          <td>${u.level1_hits}/2 ${u.cooldown_until ? '⏳' : ''}</td>
+          <td>${u.level1_hits}/2</td>
           <td>${u.best_diff_ms !== null ? (u.best_diff_ms / 1000).toFixed(2) + ' წ' : '—'}</td>
+          <td class="cooldown" data-until="${sqlToMs(u.cooldown_until)}" data-started="${sqlToMs(u.cooldown_started_at)}" data-ads="${Number(u.cooldown_ad_count) || 0}"></td>
           <td>
             <div class="actions">
               <button class="btn btn-sm btn-success" onclick="act(${u.id}, 'toggle-paid')">$1</button>
@@ -256,8 +264,43 @@
             </div>
           </td>
         </tr>
-      `).join('') || '<tr><td colspan="6" style="color:#94a3b8">მომხმარებლები არ არის</td></tr>';
+      `).join('') || '<tr><td colspan="7" style="color:#94a3b8">მომხმარებლები არ არის</td></tr>';
+      renderCooldowns();
     }
+
+    function sqlToMs(value) {
+      return value ? new Date(value.replace(' ', 'T') + 'Z').getTime() : 0;
+    }
+
+    function formatLeft(ms) {
+      const total = Math.ceil(ms / 1000);
+      const h = Math.floor(total / 3600);
+      const m = String(Math.floor(total / 60) % 60).padStart(2, '0');
+      const s = String(total % 60).padStart(2, '0');
+      return `${h}:${m}:${s}`;
+    }
+
+    // Recomputed every second, so only these cells change and unsaved form input is kept.
+    function renderCooldowns() {
+      if (!adRules) return;
+      const now = Date.now();
+      document.querySelectorAll('td.cooldown').forEach((cell) => {
+        const until = Number(cell.dataset.until);
+        if (!until || until <= now) {
+          cell.textContent = '—';
+          return;
+        }
+        const ads = Number(cell.dataset.ads);
+        const started = Number(cell.dataset.started);
+        const windowLeft = started ? started + adRules.windowMs - now : 0;
+        let status = 'რეკლამის ვადა ამოიწურა';
+        if (ads >= adRules.maxPerCooldown) status = 'რეკლამის ლიმიტი ამოიწურა';
+        else if (windowLeft > 0) status = `რეკლამა ხელმისაწვდომია კიდევ ${formatLeft(windowLeft)}`;
+        const cut = ads ? ` (−${(ads * adRules.cutMs) / 60000} წთ)` : '';
+        cell.innerHTML = `⏳ ${formatLeft(until - now)}<div class="sub">ნანახი ${ads}/${adRules.maxPerCooldown}${cut}<br>${status}</div>`;
+      });
+    }
+    setInterval(renderCooldowns, 1000);
 
     async function act(id, action) {
       await fetch(`/api/admin/users/${id}/${action}`, { method: 'POST' });

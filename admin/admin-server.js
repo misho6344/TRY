@@ -3,7 +3,6 @@ const path = require('path');
 const vm = require('vm');
 const net = require('net');
 const { spawn } = require('child_process');
-const { DatabaseSync } = require('node:sqlite');
 
 const rootDir = path.resolve(__dirname, '..');
 const dirs = fs.readdirSync(rootDir, { withFileTypes: true }).filter((d) => d.isDirectory());
@@ -19,7 +18,9 @@ if (!lvl1Dir) {
 }
 
 const express = require(path.join(lvl1Dir, 'node_modules', 'express'));
-const db = new DatabaseSync(path.join(lvl1Dir, 'try.db'));
+// db.js also runs the schema migrations, so the ad columns exist even if the game server never started.
+const { db } = require(path.join(lvl1Dir, 'db.js'));
+const adConfig = require(path.join(lvl1Dir, 'ad-config.js'));
 const levelsJsPath = path.join(lvl1Dir, 'public', 'levels.js');
 const level2JsPath = lvl2Dir ? path.join(lvl2Dir, 'level2.js') : null;
 
@@ -120,6 +121,8 @@ app.get('/api/admin/overview', (req, res) => {
         u.paid_platform,
         u.level1_hits,
         u.cooldown_until,
+        u.cooldown_started_at,
+        u.cooldown_ad_count,
         u.created_at,
         (SELECT COUNT(*) FROM attempts a WHERE a.user_id = u.id) AS attempts_count,
         (SELECT MIN(a.diff_ms) FROM attempts a WHERE a.user_id = u.id) AS best_diff_ms
@@ -130,7 +133,13 @@ app.get('/api/admin/overview', (req, res) => {
 
   const totalAttempts = db.prepare('SELECT COUNT(*) AS cnt FROM attempts').get().cnt;
 
-  res.json({ config, level2Missions, users, totalAttempts });
+  const adRules = {
+    cutMs: adConfig.AD_COOLDOWN_CUT_MS,
+    windowMs: adConfig.AD_WINDOW_MS,
+    maxPerCooldown: adConfig.AD_MAX_PER_COOLDOWN,
+  };
+
+  res.json({ config, level2Missions, users, totalAttempts, adRules });
 });
 
 app.post('/api/admin/level2', (req, res) => {
