@@ -243,6 +243,7 @@
   });
 
   logoutBtn.addEventListener('click', async () => {
+    window.GameAudio?.stopEffects();
     try {
       await api('/api/auth/logout', { method: 'POST' });
     } catch (_) {
@@ -266,6 +267,7 @@
   });
 
   navProfileBtn.addEventListener('click', async () => {
+    window.GameAudio?.stopEffects();
     navProfileBtn.classList.add('active');
     navGameBtn.classList.remove('active');
     showOnlySection(profileSection);
@@ -399,7 +401,8 @@
   }
 
   confirmStartBtn.addEventListener('click', () => {
-    if (window.GameAudio) window.GameAudio.play('cock', { volume: 0.45 });
+    window.GameAudio?.stopEffects();
+    window.GameAudio?.play('cock', { volume: 0.45 });
     runningTargetHint.innerHTML = `მიზანი: <strong>${currentTargetSec} წამი</strong> • დრო დამალულია`;
     if (artStatusText) artStatusText.textContent = 'ტაიმერი გაშვებულია ფონურად...';
     timerStartPerf = performance.now();
@@ -414,9 +417,7 @@
     window.GameAudio?.stopSynthLoop('heartbeat');
     if (window.GameAudio) {
       window.GameAudio.play('gunshot', { volume: 0.78 });
-      window.GameAudio.play('whoosh', { volume: 0.2, delay: 110 });
-      window.GameAudio.play('reload', { volume: 0.32, delay: 850 });
-      window.GameAudio.play('holster', { volume: 0.22, delay: 1450 });
+      window.GameAudio.play('whoosh', { volume: 0.2, delay: 60 });
     }
     if (window.Ads) window.Ads.setTimerRunning(false);
     const actualMs = Math.round(performance.now() - timerStartPerf);
@@ -473,7 +474,7 @@
         playTransitionVideo('/video_before_ending.mp4', () => {
           playFriendSavedCutscene();
         });
-      }, 650);
+      }, 1600);
       return;
     }
 
@@ -481,7 +482,7 @@
       // Hit 1/2: fire bullet at Target 1 -> prompt for 2nd hit
       updateHitsUI(1);
       triggerBulletShot(1);
-      window.GameAudio?.synth('success', { delay: 500 });
+      window.GameAudio?.synth('success', { delay: 700 });
       if (artStatusText) artStatusText.textContent = '🎯 1/2 სამიზნეს მოხვდა!';
       resultIcon.textContent = '🎯';
       resultTitle.textContent = 'ზუსტი გასროლა! (1 / 2)';
@@ -493,7 +494,7 @@
     }
 
     // Miss
-    if (window.GameAudio) window.GameAudio.play('ricochet', { volume: 0.48, delay: 180 });
+    if (window.GameAudio) window.GameAudio.play('ricochet', { volume: 0.48, delay: 220 });
     if (artStatusText) artStatusText.textContent = 'აცდენა! სცადე ახალი რიცხვით';
     resultIcon.textContent = '💨';
     resultTitle.textContent = 'ცდომილება 1.00 წამზე მეტია!';
@@ -689,12 +690,14 @@
       sceneVideo.load();
       sceneVideo.classList.add('hidden');
     }
+    if (bgMusic) bgMusic.volume = BASE_MUSIC_VOL;
     syncMusicState(false);
   }
 
   function playTransitionVideo(videoSrc, onDone) {
     stopCutscene();
     syncMusicState(true);
+    if (bgMusic) bgMusic.volume = 0.03;
     window.GameAudio?.synth('transition');
 
     onVideoFinishCallback = onDone;
@@ -733,6 +736,7 @@
 
   function stopCutscene() {
     if (window.GameAudio) {
+      window.GameAudio.stopEffects();
       window.GameAudio.stopLoop('campfire');
       window.GameAudio.stopLoop('crickets');
       window.GameAudio.stopLoop('wind');
@@ -829,12 +833,15 @@
   if (finishStoryBtn) {
     finishStoryBtn.addEventListener('click', () => {
       stopCutscene();
-      window.GameAudio?.synth('horseHooves');
+      window.GameAudio?.play('holster', { volume: 0.25 });
+      window.GameAudio?.synth('horseHooves', { delay: 700 });
       checkAndRenderCooldown();
     });
   }
 
   nextActionBtn.addEventListener('click', () => {
+    window.GameAudio?.stopEffects();
+    window.GameAudio?.play('reload', { volume: 0.32 });
     const proceed = () => {
       if (lastRoundWon) {
         initPrompt(level1.initialTargetSec);
