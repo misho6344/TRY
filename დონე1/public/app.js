@@ -402,6 +402,7 @@
       window.GameAudio.play('gunshot', { volume: 0.78 });
       window.GameAudio.play('whoosh', { volume: 0.2, delay: 110 });
       window.GameAudio.play('reload', { volume: 0.32, delay: 850 });
+      window.GameAudio.play('holster', { volume: 0.22, delay: 1450 });
     }
     if (window.Ads) window.Ads.setTimerRunning(false);
     const actualMs = Math.round(performance.now() - timerStartPerf);
