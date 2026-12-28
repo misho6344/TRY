@@ -15,6 +15,7 @@ const PORT = process.env.PORT || 3000;
 const PRICE_USD = 1.00;
 
 app.use(express.json());
+app.use('/sound', express.static(path.join(__dirname, '..', 'sound')));
 app.use(express.static(path.join(__dirname, 'public')));
 
 // Auth middleware

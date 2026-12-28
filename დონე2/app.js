@@ -8,8 +8,10 @@
   let oppGoals = 0;
   let tensionTimers = [];
   let audioCtx = null;
+  let frogCroakVariant = 0;
 
   function playTone(freq, duration, type = 'sine', gainVal = 0.08) {
+    if (window.GameAudio && window.GameAudio.isMuted()) return;
     try {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       const osc = audioCtx.createOscillator();
@@ -43,7 +45,7 @@
   const sceneBgImg = document.getElementById('sceneBgImg');
 
   let musicEnabled = true;
-  let currentMusicTrack = './soundtrack.mp3';
+  let currentMusicTrack = '/sound/soundtrack.mp3';
   const BASE_MUSIC_VOL = 0.13;
   if (bgMusic) bgMusic.volume = BASE_MUSIC_VOL;
 
@@ -57,6 +59,7 @@
   }
 
   function syncMusicState() {
+    if (window.GameAudio) window.GameAudio.setMuted(!musicEnabled);
     if (!bgMusic) return;
     if (!musicEnabled) {
       bgMusic.pause();
@@ -72,7 +75,7 @@
   if (musicToggleBtn) {
     musicToggleBtn.addEventListener('click', () => {
       musicEnabled = !musicEnabled;
-      musicToggleBtn.textContent = musicEnabled ? '🎵 მუსიკა: ჩართ' : '🔇 მუსიკა: გამორთ';
+      musicToggleBtn.textContent = musicEnabled ? '🔊 ხმა: ჩართ' : '🔇 ხმა: გამორთ';
       syncMusicState();
     });
   }
@@ -319,6 +322,10 @@
   }
 
   function showCharacterBubble({ speaker, text, spotX, spotY, bubbleLeft, bubbleTop, tailRight = false, isMiss = false }) {
+    if (window.GameAudio) {
+      const croakKey = frogCroakVariant++ % 2 === 0 ? 'frogCroak' : 'frogCroakAlt';
+      window.GameAudio.play(croakKey, { volume: isMiss ? 0.34 : 0.2 });
+    }
     if (speakerSpotlight) {
       speakerSpotlight.style.left = `${spotX}%`;
       speakerSpotlight.style.top = `${spotY}%`;
@@ -357,6 +364,7 @@
   }
 
   function playTransitionVideo(videoSrc, labelTitle, labelSubtitle, onDone) {
+    if (window.GameAudio) window.GameAudio.stopLoop('crowdAmbience');
     stopVictoryCutscene();
     stopSceneVideo();
     resetVisualFx();
@@ -486,10 +494,11 @@
   let pendingNextMissionIdx = 1;
 
   function playIntermissionCutscene(completedMissionId, nextIdx) {
+    if (window.GameAudio) window.GameAudio.stopLoop('crowdAmbience');
     stopVictoryCutscene();
     stopSceneVideo();
     resetVisualFx();
-    switchMusicTrack('./dialogue_music.mp3');
+    switchMusicTrack('/sound/dialogue_music.mp3');
     const cs = INTERMISSION_CUTSCENES[completedMissionId];
     if (!cs) {
       loadMission(nextIdx);
@@ -549,10 +558,16 @@
   }
 
   function playVictoryEndingScene() {
+    if (window.GameAudio) {
+      window.GameAudio.stopLoop('crowdAmbience');
+      window.GameAudio.play('crowdCheer', { volume: 0.65 });
+      window.GameAudio.play('applause', { volume: 0.45, delay: 450 });
+      window.GameAudio.play('fanfare', { volume: 0.5, delay: 900 });
+    }
     stopVictoryCutscene();
     stopSceneVideo();
     resetVisualFx();
-    switchMusicTrack('./dialogue_music.mp3');
+    switchMusicTrack('/sound/dialogue_music.mp3');
     victoryMode = true;
     pills.forEach((p) => p.classList.add('done'));
     sceneBgImg.src = './scene2_m4_victory.jpg';
@@ -614,9 +629,10 @@
   }
 
   function loadMission(idx, customTargetSec = null) {
+    if (window.GameAudio) window.GameAudio.loop('crowdAmbience', 0.14);
     stopVictoryCutscene();
     stopSceneVideo();
-    switchMusicTrack('./soundtrack.mp3');
+    switchMusicTrack('/sound/soundtrack.mp3');
     missionIdx = idx;
     const m = missions[missionIdx];
     currentTargetSec = customTargetSec ?? m.initialTargetSec;
@@ -649,6 +665,7 @@
   }
 
   function playGoalAnimation(m) {
+    if (window.GameAudio) window.GameAudio.play('whoosh', { volume: 0.28 });
     resetVisualFx();
     flyingBall.classList.remove('hidden');
     void flyingBall.offsetWidth;
@@ -662,6 +679,10 @@
       impactFx.textContent = '💥';
       impactFx.classList.remove('hidden');
       spawnParticles(m.goalCoords.x / 100, m.goalCoords.y / 100, 34, ['#fde047', '#34d399', '#60a5fa', '#ffffff']);
+      if (window.GameAudio) {
+        window.GameAudio.play('goalNet', { volume: 0.68 });
+        window.GameAudio.play('crowdCheer', { volume: 0.5, delay: 180 });
+      }
 
       heroGoals += 1;
       scoreHero.textContent = String(heroGoals);
@@ -677,6 +698,21 @@
   }
 
   function playMissAnimation(m) {
+    if (window.GameAudio) {
+      if (m.missType === 'weak-roll') {
+        window.GameAudio.play('ballBounce', { volume: 0.42 });
+        window.GameAudio.play('boing', { volume: 0.28, delay: 260 });
+      }
+      else if (m.missType === 'mud-tackle') {
+        window.GameAudio.play('mudSplash', { volume: 0.58 });
+        window.GameAudio.play('landGrass', { volume: 0.24, delay: 160 });
+      }
+      else {
+        window.GameAudio.play('ballBounceAlt', { volume: 0.42, delay: 380 });
+        window.GameAudio.play('dramatic', { volume: 0.24, delay: 520 });
+        window.GameAudio.tone(620, 0.2, 'square', 0.035);
+      }
+    }
     resetVisualFx();
     soccerStageCard.classList.add('shake');
 
@@ -737,6 +773,7 @@
       : 'დააკვირდი ბურთს... გააჩერე ზუსტ წამზე!';
 
     playTone(440, 0.12, 'sine', 0.08);
+    if (window.GameAudio) window.GameAudio.play('whistle', { volume: 0.28 });
     soccerStageCard.classList.add('running-active');
     timerStartPerf = performance.now();
     showStage(stateRunning);
@@ -757,6 +794,7 @@
 
   stopTimerBtn.addEventListener('click', () => {
     if (timerStartPerf === null) return;
+    if (window.GameAudio) window.GameAudio.play('ballKick', { volume: 0.68 });
     clearTensionFx();
     if (window.Ads) window.Ads.setTimerRunning(false);
     varAdBtn.classList.add("hidden");
@@ -806,6 +844,10 @@
       }, 280);
 
       if (oppGoals >= 3) {
+        if (window.GameAudio) {
+          window.GameAudio.play('whistle', { volume: 0.5 });
+          window.GameAudio.play('gameOver', { volume: 0.42, delay: 250 });
+        }
         artStatusText.textContent = '😭 მატჩი წაგებულია — მეტოქემ 3 გოლი გაგიტანა!';
         showStage(stateMatchLost);
         return;

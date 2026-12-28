@@ -41,6 +41,7 @@ run('admin', adminDir, process.execPath, ['admin-server.js']);
 // Level 2 (static front end only, served with Express borrowed from level 1)
 const express = require(path.join(lvl1Dir, 'node_modules', 'express'));
 const level2App = express();
+level2App.use('/sound', express.static(path.join(root, 'sound')));
 level2App.use(express.static(lvl2Dir));
 level2App.listen(3002, () => {
   console.log('[level 2] running at http://localhost:3002');
