@@ -28,9 +28,7 @@
   }
 
   function playGoalSound() {
-    playTone(523.25, 0.14, 'triangle', 0.12);
-    setTimeout(() => playTone(659.25, 0.14, 'triangle', 0.12), 90);
-    setTimeout(() => playTone(783.99, 0.32, 'triangle', 0.14), 180);
+    window.GameAudio?.synth('success');
   }
 
   function playMissSound() {
@@ -297,6 +295,7 @@
   function clearTensionFx() {
     tensionTimers.forEach((id) => clearTimeout(id));
     tensionTimers = [];
+    window.GameAudio?.stopSynthLoop('heartbeat');
     soccerStageCard.classList.remove('running-active');
     if (tensionOverlay) tensionOverlay.classList.remove('intense');
     if (tauntBanner) tauntBanner.classList.add('hidden');
@@ -365,6 +364,7 @@
 
   function playTransitionVideo(videoSrc, labelTitle, labelSubtitle, onDone) {
     if (window.GameAudio) window.GameAudio.stopLoop('crowdAmbience');
+    window.GameAudio?.synth('transition');
     stopVictoryCutscene();
     stopSceneVideo();
     resetVisualFx();
@@ -575,6 +575,7 @@
     soccerStageCard.classList.add('victory-pan');
     artStatusText.textContent = '🏆 დონე 2 მოგებულია — ჩემპიონების ზეიმი!';
     showStage(stateComplete);
+    window.GameAudio?.synth('levelComplete');
     spawnParticles(0.5, 0.35, 65, ['#fde047', '#34d399', '#60a5fa', '#f472b6', '#ffffff']);
 
     const beats = [
@@ -662,6 +663,9 @@
     targetDisplay.textContent = `${currentTargetSec} წამი`;
     artStatusText.textContent = `${m.title} — ${m.subtitle}`;
     showStage(statePrompt);
+    // The defender's run-up before mission 2; mission 3 opens on a dramatic hit
+    if (m.id === 2) window.GameAudio?.play('running', { volume: 0.35, maxMs: 2000 });
+    if (m.id === 3) window.GameAudio?.synth('impact');
   }
 
   function playGoalAnimation(m) {
@@ -702,6 +706,7 @@
       if (m.missType === 'weak-roll') {
         window.GameAudio.play('ballBounce', { volume: 0.42 });
         window.GameAudio.play('boing', { volume: 0.28, delay: 260 });
+        window.GameAudio.synth('save', { delay: 480 });
       }
       else if (m.missType === 'mud-tackle') {
         window.GameAudio.play('mudSplash', { volume: 0.58 });
@@ -710,8 +715,9 @@
       else {
         window.GameAudio.play('ballBounceAlt', { volume: 0.42, delay: 380 });
         window.GameAudio.play('dramatic', { volume: 0.24, delay: 520 });
-        window.GameAudio.tone(620, 0.2, 'square', 0.035);
+        window.GameAudio.synth('crossbar', { delay: 450 });
       }
+      window.GameAudio.synth('laugh', { delay: 1000 });
     }
     resetVisualFx();
     soccerStageCard.classList.add('shake');
@@ -772,6 +778,7 @@
       ? 'მიზანი დაიმალა! დაითვალე გონებაში!'
       : 'დააკვირდი ბურთს... გააჩერე ზუსტ წამზე!';
 
+    if (missionIdx === 0 && heroGoals === 0 && oppGoals === 0) window.GameAudio?.synth('gameStart');
     playTone(440, 0.12, 'sine', 0.08);
     if (window.GameAudio) window.GameAudio.play('whistle', { volume: 0.28 });
     soccerStageCard.classList.add('running-active');
@@ -782,6 +789,7 @@
       tensionTimers.push(
         setTimeout(() => {
           if (tensionOverlay) tensionOverlay.classList.add('intense');
+          window.GameAudio?.synthLoop('heartbeat');
           if (tensionStatus) {
             tensionStatus.classList.add('critical');
             tensionStatus.textContent = '🔥 გადამწყვეტი პენალტი! მოემზადე!';
@@ -806,6 +814,7 @@
     const diffMs = Math.abs(actualMs - targetMs);
     const isHit = diffMs <= m.toleranceMs;
     lastMissionWon = isHit;
+    if (m.id === 3) window.GameAudio?.synth('keeperDive', { delay: 120 });
 
     resTarget.textContent = `${(targetMs / 1000).toFixed(2)} წ`;
     resActual.textContent = `${(actualMs / 1000).toFixed(2)} წ`;
@@ -847,6 +856,7 @@
         if (window.GameAudio) {
           window.GameAudio.play('whistle', { volume: 0.5 });
           window.GameAudio.play('gameOver', { volume: 0.42, delay: 250 });
+          window.GameAudio.synth('impact');
         }
         artStatusText.textContent = '😭 მატჩი წაგებულია — მეტოქემ 3 გოლი გაგიტანა!';
         showStage(stateMatchLost);

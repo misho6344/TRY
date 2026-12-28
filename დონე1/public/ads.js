@@ -123,9 +123,14 @@
 
       const total = CONFIG.rewardedSeconds * 1000;
       const startedAt = Date.now();
+      let lastBeep = 0;
       const tick = setInterval(() => {
         const elapsed = Math.min(total, Date.now() - startedAt);
         const left = Math.ceil((total - elapsed) / 1000);
+        if (left >= 1 && left <= 3 && left !== lastBeep) {
+          lastBeep = left;
+          window.GameAudio?.synth('countdown');
+        }
         fill.style.width = `${(elapsed / total) * 100}%`;
         counter.textContent = left > 0 ? `რეკლამა დასრულდება ${left} წამში` : 'რეკლამა დასრულდა';
         if (elapsed >= total) {

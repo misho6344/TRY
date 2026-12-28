@@ -31,6 +31,7 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 if (lvl2Dir) {
   app.use('/level2', express.static(lvl2Dir));
+  app.use('/sound', express.static(path.join(rootDir, 'sound')));
 }
 
 function isPortOpen(port) {
