@@ -562,7 +562,7 @@
     stopVictoryCutscene();
     stopSceneVideo();
     resetVisualFx();
-    switchMusicTrack('./dialogue_music.mp3');
+    switchMusicTrack('/sound/dialogue_music.mp3');
     victoryMode = true;
     pills.forEach((p) => p.classList.add('done'));
     sceneBgImg.src = './scene2_m4_victory.jpg';
