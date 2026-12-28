@@ -253,5 +253,5 @@ app.get('/api/leaderboard', (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`Reaction Game running at http://localhost:${PORT}`);
+  console.log(`TRY Game running at http://localhost:${PORT}`);
 });
