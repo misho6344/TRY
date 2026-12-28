@@ -30,6 +30,7 @@
     gameOver: 'vadim_makes_sound-retro-arcade-game-over-622954.mp3',
     boing: 'universfield-cartoon-spring-boing-140378.mp3',
     landGrass: 'freesound_community-landing-on-grass-40650.mp3',
+    running: 'freesound_community-running-sounds-6003.mp3',
   };
   let muted = false;
   const active = new Set();
@@ -57,6 +58,8 @@
       audio.addEventListener('ended', () => active.delete(audio), { once: true });
       audio.addEventListener('error', () => active.delete(audio), { once: true });
       audio.play().catch(() => active.delete(audio));
+      // Cut long recordings short where only a brief cue is wanted
+      if (options.maxMs) window.setTimeout(() => { audio.pause(); active.delete(audio); }, options.maxMs);
     };
     if (options.delay > 0) window.setTimeout(start, options.delay);
     else start();
@@ -121,5 +124,153 @@
     } catch (_) {}
   }
 
-  window.GameAudio = { play, loop, stopLoop, setMuted, tone, isMuted: () => muted };
+  // ---------- generated sounds (for cues that have no recorded file) ----------
+  // Returns a running AudioContext, or null if the player has not interacted with the page yet.
+  function context() {
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return null;
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return null;
+    if (!audioContext) audioContext = new AudioContextClass();
+    if (audioContext.state === 'suspended') audioContext.resume().catch(() => {});
+    return audioContext;
+  }
+
+  function fade(ctx, start, duration, volume) {
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(volume, start + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+    gain.connect(ctx.destination);
+    return gain;
+  }
+
+  // One pitched note; `to` slides the pitch.
+  function note(ctx, freq, at, duration, { type = 'sine', volume = 0.08, to } = {}) {
+    const start = ctx.currentTime + at;
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, start);
+    if (to) osc.frequency.exponentialRampToValueAtTime(to, start + duration);
+    osc.connect(fade(ctx, start, duration, volume));
+    osc.start(start);
+    osc.stop(start + duration + 0.02);
+  }
+
+  // A burst of filtered noise (thuds, slaps, swooshes).
+  function noise(ctx, at, duration, { volume = 0.1, freq = 1000, type = 'lowpass' } = {}) {
+    const start = ctx.currentTime + at;
+    const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * duration), ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = type;
+    filter.frequency.value = freq;
+    source.connect(filter);
+    filter.connect(fade(ctx, start, duration, volume));
+    source.start(start);
+  }
+
+  const SYNTH = {
+    // whole game
+    click: (c) => note(c, 660, 0, 0.06, { type: 'triangle', volume: 0.06, to: 440 }),
+    hover: (c) => note(c, 880, 0, 0.035, { volume: 0.018 }),
+    gameStart: (c) => [392, 523, 659, 784].forEach((f, i) => note(c, f, i * 0.09, 0.22, { type: 'square', volume: 0.04 })),
+    levelComplete: (c) => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => note(c, f, i * 0.12, 0.3, { type: 'triangle', volume: 0.09 })),
+    transition: (c) => {
+      noise(c, 0, 0.45, { volume: 0.05, freq: 1800, type: 'bandpass' });
+      note(c, 220, 0, 0.45, { volume: 0.05, to: 660 });
+    },
+    countdown: (c) => note(c, 988, 0, 0.14, { type: 'square', volume: 0.05 }),
+    tick: (c) => note(c, 1800, 0, 0.025, { type: 'square', volume: 0.03 }),
+    heartbeat: (c) => {
+      note(c, 70, 0, 0.14, { volume: 0.22, to: 45 });
+      note(c, 62, 0.2, 0.14, { volume: 0.16, to: 40 });
+    },
+    impact: (c) => {
+      note(c, 110, 0, 0.8, { type: 'sawtooth', volume: 0.12, to: 35 });
+      noise(c, 0, 0.5, { volume: 0.16, freq: 300 });
+    },
+    success: (c) => {
+      note(c, 523.25, 0, 0.14, { type: 'triangle', volume: 0.12 });
+      note(c, 659.25, 0.09, 0.14, { type: 'triangle', volume: 0.12 });
+      note(c, 783.99, 0.18, 0.32, { type: 'triangle', volume: 0.14 });
+    },
+    // western
+    horseHooves: (c) => [0, 0.11, 0.22, 0.45, 0.56, 0.67, 0.9, 1.01, 1.12].forEach((t) => {
+      noise(c, t, 0.07, { volume: 0.2, freq: 700 });
+      note(c, 140, t, 0.06, { volume: 0.08, to: 80 });
+    }),
+    // a short honky-tonk bar, looped as the saloon's background
+    saloonAmbience: (c) => {
+      [262, 330, 392, 330, 349, 440, 392, 294].forEach((f, i) => {
+        note(c, f, i * 0.3, 0.25, { type: 'triangle', volume: 0.022 });
+        note(c, f * 1.006, i * 0.3, 0.25, { type: 'triangle', volume: 0.014 });
+        if (i % 2 === 0) note(c, i < 4 ? 131 : 175, i * 0.3, 0.3, { volume: 0.03 });
+      });
+      noise(c, 0, 2.4, { volume: 0.008, freq: 500 });
+    },
+    // football
+    keeperDive: (c) => {
+      noise(c, 0, 0.3, { volume: 0.09, freq: 900, type: 'bandpass' });
+      noise(c, 0.3, 0.16, { volume: 0.2, freq: 350 });
+    },
+    save: (c) => {
+      noise(c, 0, 0.09, { volume: 0.25, freq: 1500 });
+      note(c, 180, 0, 0.16, { volume: 0.16, to: 90 });
+    },
+    crossbar: (c) => [520, 1240, 2210].forEach((f, i) => note(c, f, 0, 0.7 - i * 0.18, { volume: 0.09 - i * 0.025 })),
+    laugh: (c) => [0, 1, 2, 3, 4].forEach((i) => note(c, 420 - i * 28, i * 0.13, 0.1, { type: 'sawtooth', volume: 0.035, to: 300 - i * 20 })),
+  };
+
+  function synth(name, options = {}) {
+    const start = () => {
+      if (muted || !SYNTH[name]) return;
+      try {
+        const ctx = context();
+        if (ctx) SYNTH[name](ctx);
+      } catch (err) {
+        console.warn('Sound failed:', name, err);
+      }
+    };
+    if (options.delay > 0) window.setTimeout(start, options.delay);
+    else start();
+  }
+
+  const synthLoops = new Map();
+  const LOOP_GAP_MS = {
+    saloonAmbience: () => 2400,
+    // Deliberately irregular, so it cannot be used to count seconds in the blind timer
+    heartbeat: () => 650 + Math.random() * 600,
+  };
+
+  function synthLoop(name, isAudible = () => true) {
+    if (synthLoops.has(name)) return;
+    const run = () => {
+      if (isAudible()) window.GameAudio.synth(name);
+      synthLoops.set(name, window.setTimeout(run, LOOP_GAP_MS[name]()));
+    };
+    run();
+  }
+
+  function stopSynthLoop(name) {
+    window.clearTimeout(synthLoops.get(name));
+    synthLoops.delete(name);
+  }
+
+  // Click and hover sounds for every button, including ones created later (ad overlay).
+  // Start/stop have their own cues (revolver, kick), so they stay without a click.
+  const OWN_CUE = ['confirmStartBtn', 'stopTimerBtn'];
+  document.addEventListener('click', (e) => {
+    const button = e.target.closest && e.target.closest('button');
+    if (button && !OWN_CUE.includes(button.id)) window.GameAudio.synth('click');
+  }, true);
+  document.addEventListener('pointerover', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    const button = e.target.closest && e.target.closest('button');
+    if (button && !button.disabled && !button.contains(e.relatedTarget)) window.GameAudio.synth('hover');
+  });
+
+  window.GameAudio = { play, loop, stopLoop, setMuted, tone, synth, synthLoop, stopSynthLoop, isMuted: () => muted };
 })();

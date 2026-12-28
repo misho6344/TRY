@@ -207,6 +207,7 @@
       localStorage.setItem(TOKEN_KEY, token);
       currentUser = data.user;
       passwordInput.value = '';
+      if (currentUser.has_paid) window.GameAudio?.synth('gameStart');
       renderAppState();
     } catch (err) {
       authError.textContent = err.message;
@@ -232,6 +233,7 @@
         body: JSON.stringify({ platform: selectedPlatform }),
       });
       currentUser = data.user;
+      window.GameAudio?.synth('gameStart');
       renderAppState();
     } catch (err) {
       alert(err.message);
@@ -291,6 +293,8 @@
       if (s) s.classList.add('hidden');
     });
     if (stage) stage.classList.remove('hidden');
+    if (stage !== stateCooldown) window.GameAudio?.stopSynthLoop('saloonAmbience');
+    if (stage !== stateRunning) window.GameAudio?.stopSynthLoop('heartbeat');
   }
 
   function updateHitsUI(hits) {
@@ -345,7 +349,9 @@
     }
     const untilMs = parseUtcMs(currentUser?.cooldown_until);
     if (untilMs > Date.now()) {
+      if (stateCooldown.classList.contains('hidden')) window.GameAudio?.play('saloonDoor', { volume: 0.22 });
       showGameStage(stateCooldown);
+      window.GameAudio?.synthLoop('saloonAmbience', () => stateCooldown.offsetParent !== null);
       if (artStatusText) artStatusText.textContent = 'შესვენება — 2 საათი';
       const tick = () => {
         const remaining = untilMs - Date.now();
@@ -357,6 +363,11 @@
           return;
         }
         cooldownTimerDisplay.textContent = formatCountdown(remaining);
+        // Audible only for the last 10 seconds of the wait
+        const secondsLeft = Math.ceil(remaining / 1000);
+        if (secondsLeft <= 10 && stateCooldown.offsetParent !== null) {
+          window.GameAudio?.synth(secondsLeft <= 3 ? 'countdown' : 'tick');
+        }
       };
       tick();
       cooldownInterval = setInterval(tick, 1000);
@@ -394,10 +405,13 @@
     timerStartPerf = performance.now();
     if (window.Ads) window.Ads.setTimerRunning(true);
     showGameStage(stateRunning);
+    // Tension on the deciding second shot
+    if (currentUser?.level1_hits === 1) window.GameAudio?.synthLoop('heartbeat');
   });
 
   stopTimerBtn.addEventListener('click', async () => {
     if (timerStartPerf === null) return;
+    window.GameAudio?.stopSynthLoop('heartbeat');
     if (window.GameAudio) {
       window.GameAudio.play('gunshot', { volume: 0.78 });
       window.GameAudio.play('whoosh', { volume: 0.2, delay: 110 });
@@ -447,6 +461,7 @@
       // Hit 2/2: fire bullet at Target 2, play pre-ending video, then start ending cutscene
       updateHitsUI(2);
       triggerBulletShot(2);
+      window.GameAudio?.play('dramatic', { volume: 0.4, delay: 350 });
       if (artStatusText) artStatusText.textContent = '💥 2/2 ზუსტი გასროლა! მეგობარი გადარჩა!';
       if (!currentUser.cooldown_until) {
         currentUser.cooldown_until = new Date(Date.now() + 2 * 3600 * 1000)
@@ -466,6 +481,7 @@
       // Hit 1/2: fire bullet at Target 1 -> prompt for 2nd hit
       updateHitsUI(1);
       triggerBulletShot(1);
+      window.GameAudio?.synth('success', { delay: 500 });
       if (artStatusText) artStatusText.textContent = '🎯 1/2 სამიზნეს მოხვდა!';
       resultIcon.textContent = '🎯';
       resultTitle.textContent = 'ზუსტი გასროლა! (1 / 2)';
@@ -679,6 +695,7 @@
   function playTransitionVideo(videoSrc, onDone) {
     stopCutscene();
     syncMusicState(true);
+    window.GameAudio?.synth('transition');
 
     onVideoFinishCallback = onDone;
     if (artStatusText) artStatusText.textContent = '🎬 ვიდეო ეპიზოდი';
@@ -739,6 +756,9 @@
       window.GameAudio.loop('campfire', 0.24);
       window.GameAudio.loop('crickets', 0.12);
       window.GameAudio.loop('wind', 0.09);
+      window.GameAudio.synth('levelComplete');
+      cutsceneTimers.push(setTimeout(() => window.GameAudio.play('footsteps', { volume: 0.35, maxMs: 1800 }), 2200));
+      cutsceneTimers.push(setTimeout(() => window.GameAudio.play('horse', { volume: 0.3 }), 9500));
     }
     switchMusicTrack('/sound/dialogue_music.mp3');
     showGameStage(stateStory);
@@ -809,6 +829,7 @@
   if (finishStoryBtn) {
     finishStoryBtn.addEventListener('click', () => {
       stopCutscene();
+      window.GameAudio?.synth('horseHooves');
       checkAndRenderCooldown();
     });
   }
