@@ -8,6 +8,7 @@
   let oppGoals = 0;
   let tensionTimers = [];
   let audioCtx = null;
+  let frogCroakVariant = 0;
 
   function playTone(freq, duration, type = 'sine', gainVal = 0.08) {
     if (window.GameAudio && window.GameAudio.isMuted()) return;
@@ -321,7 +322,10 @@
   }
 
   function showCharacterBubble({ speaker, text, spotX, spotY, bubbleLeft, bubbleTop, tailRight = false, isMiss = false }) {
-    if (window.GameAudio) window.GameAudio.play('frogCroak', { volume: isMiss ? 0.34 : 0.2 });
+    if (window.GameAudio) {
+      const croakKey = frogCroakVariant++ % 2 === 0 ? 'frogCroak' : 'frogCroakAlt';
+      window.GameAudio.play(croakKey, { volume: isMiss ? 0.34 : 0.2 });
+    }
     if (speakerSpotlight) {
       speakerSpotlight.style.left = `${spotX}%`;
       speakerSpotlight.style.top = `${spotY}%`;
