@@ -699,8 +699,14 @@
 
   function playMissAnimation(m) {
     if (window.GameAudio) {
-      if (m.missType === 'weak-roll') window.GameAudio.play('ballBounce', { volume: 0.42 });
-      else if (m.missType === 'mud-tackle') window.GameAudio.play('mudSplash', { volume: 0.58 });
+      if (m.missType === 'weak-roll') {
+        window.GameAudio.play('ballBounce', { volume: 0.42 });
+        window.GameAudio.play('boing', { volume: 0.28, delay: 260 });
+      }
+      else if (m.missType === 'mud-tackle') {
+        window.GameAudio.play('mudSplash', { volume: 0.58 });
+        window.GameAudio.play('landGrass', { volume: 0.24, delay: 160 });
+      }
       else {
         window.GameAudio.play('dramatic', { volume: 0.38, delay: 380 });
         window.GameAudio.tone(620, 0.2, 'square', 0.035);
