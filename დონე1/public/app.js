@@ -734,6 +734,7 @@
   function playFriendSavedCutscene() {
     stopCutscene();
     if (window.GameAudio) {
+      window.GameAudio.play('saloonDoor', { volume: 0.22 });
       window.GameAudio.loop('campfire', 0.24);
       window.GameAudio.loop('crickets', 0.12);
       window.GameAudio.loop('wind', 0.09);
