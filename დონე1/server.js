@@ -189,7 +189,7 @@ app.post('/api/attempts', requireAuth, (req, res) => {
     if (currentHits >= 2) {
       won = true;
       db.prepare(
-        `UPDATE users SET level1_hits = 0, cooldown_reduced_for = NULL, cooldown_until = datetime('now', '+2 hours') WHERE id = ?`
+        `UPDATE users SET level1_hits = 0, cooldown_ad_count = 0, cooldown_until = datetime('now', '+2 hours') WHERE id = ?`
       ).run(req.user.id);
       const updated = db.prepare('SELECT cooldown_until FROM users WHERE id = ?').get(req.user.id);
       cooldownUntil = updated?.cooldown_until || null;
@@ -219,6 +219,7 @@ app.post('/api/attempts', requireAuth, (req, res) => {
 // instead send its own server-side callback (SSV) before a reward is granted.
 const AD_REWARD_SECONDS = 15;
 const AD_COOLDOWN_CUT_MS = 30 * 60 * 1000;
+const AD_MAX_PER_COOLDOWN = 2; // up to 2 ads per cooldown (max 1 hour total)
 const adTokens = new Map(); // token -> { userId, cooldownUntil, issuedAt }
 
 function sqlToMs(value) {
@@ -234,9 +235,9 @@ app.post('/api/ads/reward-start', requireAuth, (req, res) => {
   if (!activeUntil || activeUntil <= Date.now()) {
     return res.status(400).json({ error: 'ახლა ლოდინის რეჟიმი არ არის აქტიური' });
   }
-  const row = db.prepare('SELECT cooldown_reduced_for FROM users WHERE id = ?').get(req.user.id);
-  if (row?.cooldown_reduced_for === req.user.cooldown_until) {
-    return res.status(409).json({ error: 'ამ ლოდინზე ბონუსი უკვე გამოყენებულია' });
+  const row = db.prepare('SELECT cooldown_ad_count FROM users WHERE id = ?').get(req.user.id);
+  if ((row?.cooldown_ad_count || 0) >= AD_MAX_PER_COOLDOWN) {
+    return res.status(409).json({ error: 'ამ ლოდინზე რეკლამის ლიმიტი (2-ჯერ) ამოიწურა' });
   }
 
   const token = crypto.randomBytes(24).toString('hex');
@@ -260,21 +261,24 @@ app.post('/api/ads/reward-claim', requireAuth, (req, res) => {
     return res.status(400).json({ error: 'რეკლამა სრულად არ ნახულა' });
   }
 
-  const row = db.prepare('SELECT cooldown_until, cooldown_reduced_for FROM users WHERE id = ?').get(req.user.id);
+  const row = db
+    .prepare('SELECT cooldown_until, cooldown_ad_count FROM users WHERE id = ?')
+    .get(req.user.id);
   if (!row?.cooldown_until || row.cooldown_until !== entry.cooldownUntil) {
     return res.status(409).json({ error: 'ლოდინი უკვე შეიცვალა' });
   }
-  if (row.cooldown_reduced_for === row.cooldown_until) {
-    return res.status(409).json({ error: 'ამ ლოდინზე ბონუსი უკვე გამოყენებულია' });
+  const usedCount = row.cooldown_ad_count || 0;
+  if (usedCount >= AD_MAX_PER_COOLDOWN) {
+    return res.status(409).json({ error: 'ამ ლოდინზე რეკლამის ლიმიტი (2-ჯერ) ამოიწურა' });
   }
 
   const newUntil = msToSql(sqlToMs(row.cooldown_until) - AD_COOLDOWN_CUT_MS);
-  db.prepare('UPDATE users SET cooldown_until = ?, cooldown_reduced_for = ? WHERE id = ?').run(
+  db.prepare('UPDATE users SET cooldown_until = ?, cooldown_ad_count = ? WHERE id = ?').run(
     newUntil,
-    newUntil,
+    usedCount + 1,
     req.user.id
   );
-  res.json({ ok: true, cooldown_until: newUntil });
+  res.json({ ok: true, cooldown_until: newUntil, ads_used: usedCount + 1, ads_left: AD_MAX_PER_COOLDOWN - usedCount - 1 });
 });
 
 // Top 10 Leaderboard: closest to target (best attempt per user)

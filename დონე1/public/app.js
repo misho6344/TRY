@@ -818,28 +818,32 @@
   }
 
   if (cooldownAdBtn && window.Ads) {
-    cooldownAdBtn.addEventListener('click', () => {
-      let adToken = null;
+    cooldownAdBtn.addEventListener('click', async () => {
+      // Ask the server for a token first, so no ad plays if the reward would be refused
+      let data;
+      try {
+        data = await api('/api/ads/reward-start', { method: 'POST' });
+      } catch (err) {
+        showCooldownAdStatus(err.message);
+        return;
+      }
+      const adToken = data.ad_token;
       const started = window.Ads.showRewardedAd({
         title: 'ლოდინის შემცირება',
-        text: 'უყურე 15-წამიან რეკლამას და შენი შემდეგი თამაში 30 წუთით ადრე გაიხსნება.',
-        onStart: async () => {
-          try {
-            const data = await api('/api/ads/reward-start', { method: 'POST' });
-            adToken = data.ad_token;
-          } catch (err) {
-            showCooldownAdStatus(err.message);
-          }
-        },
+        text: 'უყურე 15-წამიან რეკლამას და შენი შემდეგი თამაში 30 წუთით ადრე გაიხსნება. შეგიძლია მაქსიმუმ 2-ჯერ.',
         onReward: async () => {
-          if (!adToken) return;
           try {
-            const data = await api('/api/ads/reward-claim', {
+            const claim = await api('/api/ads/reward-claim', {
               method: 'POST',
               body: JSON.stringify({ ad_token: adToken }),
             });
-            currentUser.cooldown_until = data.cooldown_until;
-            showCooldownAdStatus('✅ ლოდინი 30 წუთით შემცირდა!');
+            currentUser.cooldown_until = claim.cooldown_until;
+            showCooldownAdStatus(
+              claim.ads_left > 0
+                ? `✅ ლოდინი 30 წუთით შემცირდა! კიდევ ${claim.ads_left} რეკლამა შეგიძლია.`
+                : '✅ ლოდინი 30 წუთით შემცირდა! ამ ლოდინზე რეკლამის ლიმიტი ამოიწურა.'
+            );
+            if (claim.ads_left <= 0) cooldownAdBtn.classList.add('hidden');
             // If the reduced wait has already ended, go straight back to play
             if (!checkAndRenderCooldown()) initPrompt(level1.initialTargetSec);
           } catch (err) {
