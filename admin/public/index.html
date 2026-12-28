@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>რეაქცია — ადმინ პანელი</title>
+  <style>
+    :root {
+      --bg: #07090f;
+      --card: rgba(15, 19, 30, 0.92);
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --success: #10b981;
+      --danger: #ef4444;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px 20px 48px;
+      line-height: 1.5;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .header h1 { font-size: 22px; font-weight: 800; }
+    .sub { color: var(--muted); font-size: 13px; }
+    .grid {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+    }
+    .card h2 { font-size: 16px; margin-bottom: 14px; }
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; font-size: 13px; color: var(--muted); }
+    .field input {
+      background: #090c14;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 14px;
+    }
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+      color: #fff;
+      background: var(--primary);
+    }
+    .btn:hover { filter: brightness(1.1); }
+    .btn-sm { padding: 6px 10px; font-size: 11px; border-radius: 8px; }
+    .btn-success { background: var(--success); }
+    .btn-amber { background: var(--amber); color: #111; }
+    .btn-danger { background: var(--danger); }
+    .btn-ghost { background: rgba(255,255,255,0.08); }
+    .msg { margin-top: 10px; font-size: 13px; color: #6ee7b7; min-height: 20px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .level-launch-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 900px) { .level-launch-bar { grid-template-columns: 1fr; } }
+    .level-group-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+    }
+    .level-group-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #a5b4fc;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 10px;
+    }
+    .pill {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .pill-ok { background: rgba(16,185,129,0.18); color: #6ee7b7; }
+    .pill-no { background: rgba(239,68,68,0.18); color: #fca5a5; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div>
+        <h1>⚙️ რეაქცია — ადმინ პანელი</h1>
+        <div class="sub">მართე დონეები, ანიმაციები, მომხმარებლები, გადახდები და ლოდინის ტაიმერი</div>
+      </div>
+      <button id="refreshBtn" class="btn btn-ghost" type="button">განახლება</button>
+    </div>
+
+    <div class="level-launch-bar">
+      <div class="level-group-card">
+        <div class="level-group-title">🎮 დონე 1 — ანიმაციები და გახსნა</div>
+        <div class="actions">
+          <button id="openLvl1Btn" class="btn" type="button">🎮 დონე 1-ის გახსნა</button>
+          <button id="openL1VideoBtn" class="btn btn-ghost" type="button">🎥 ბოლო ანიმაციამდე (ვიდეო)</button>
+          <button id="openCutsceneBtn" class="btn btn-success" type="button">🎬 ბოლო ანიმაცია (კოცონი)</button>
+        </div>
+      </div>
+      <div class="level-group-card">
+        <div class="level-group-title">⚽ დონე 2 — ანიმაციები და გახსნა</div>
+        <div class="actions">
+          <button id="openLvl2Btn" class="btn btn-amber" type="button">⚽ დონე 2-ის გახსნა</button>
+          <button id="openL2M1Btn" class="btn btn-ghost" type="button">🎬 მისია 1</button>
+          <button id="openL2V12Btn" class="btn btn-ghost" type="button">🎥 ვიდეო 1-2</button>
+          <button id="openL2After1Btn" class="btn btn-ghost" type="button">🎞️ მულტფილმი 1→2</button>
+          <button id="openL2M2Btn" class="btn btn-ghost" type="button">🎬 მისია 2</button>
+          <button id="openL2V23Btn" class="btn btn-ghost" type="button">🎥 ვიდეო 2-3-მდე</button>
+          <button id="openL2After2Btn" class="btn btn-ghost" type="button">🎞️ მულტფილმი 2→3</button>
+          <button id="openL2M3Btn" class="btn btn-ghost" type="button">🎬 მისია 3</button>
+          <button id="openL2V34Btn" class="btn btn-ghost" type="button">🎥 ვიდეო 3-4</button>
+          <button id="openL2EndBtn" class="btn btn-success" type="button">🏆 დასასრული (4-ე სცენა)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <section class="card">
+        <h2>🎯 დონე 1-ის პარამეტრები</h2>
+        <form id="configForm">
+          <label class="field">
+            <span>საწყისი მიზანი (წამი)</span>
+            <input id="initialTargetSec" type="number" min="1" required />
+          </label>
+          <label class="field">
+            <span>დასაშვები ცდომილება (მილიწამი, 1000 = 1 წამი)</span>
+            <input id="toleranceMs" type="number" min="50" step="50" required />
+          </label>
+          <label class="field">
+            <span>სათადარიგო რიცხვები (რანდომული არჩევა, მაგ: 1-20 ან 3, 7, 15)</span>
+            <input id="retryTargetsSec" type="text" required />
+          </label>
+          <button class="btn" type="submit" style="width:100%">შენახვა (levels.js)</button>
+          <div id="configMsg" class="msg"></div>
+        </form>
+
+        <hr style="border:none;border-top:1px solid rgba(255,255,255,0.08);margin:20px 0;" />
+
+        <h2>⚽ დონე 2-ის მისიები (3 მისია)</h2>
+        <form id="level2Form">
+          <div id="level2Fields"></div>
+          <button class="btn btn-amber" type="submit" style="width:100%">შენახვა (level2.js)</button>
+          <div id="level2Msg" class="msg"></div>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>👥 მომხმარებლები (<span id="userCount">0</span>) • სულ ცდები: <span id="attemptCount">0</span></h2>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>მეილი</th>
+                <th>$1 სტატუსი</th>
+                <th>მოხვედრა</th>
+                <th>საუკეთესო</th>
+                <th>მოქმედება</th>
+              </tr>
+            </thead>
+            <tbody id="usersBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const initialTargetSec = document.getElementById('initialTargetSec');
+    const toleranceMs = document.getElementById('toleranceMs');
+    const retryTargetsSec = document.getElementById('retryTargetsSec');
+    const configMsg = document.getElementById('configMsg');
+    const level2Fields = document.getElementById('level2Fields');
+    const level2Msg = document.getElementById('level2Msg');
+    const usersBody = document.getElementById('usersBody');
+    const userCount = document.getElementById('userCount');
+    const attemptCount = document.getElementById('attemptCount');
+
+    async function loadData() {
+      const res = await fetch('/api/admin/overview');
+      const data = await res.json();
+
+      initialTargetSec.value = data.config.initialTargetSec;
+      toleranceMs.value = data.config.toleranceMs;
+      retryTargetsSec.value = data.config.retryTargetsSec.join(', ');
+
+      level2Fields.innerHTML = (data.level2Missions || []).map((m, idx) => `
+        <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:10px 12px;margin-bottom:10px;">
+          <div style="font-size:12px;font-weight:700;color:#fde047;margin-bottom:8px;">${m.title}</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+            <label class="field" style="margin:0;">
+              <span style="font-size:11px;">მიზანი (წ)</span>
+              <input type="number" min="1" data-l2="target" data-idx="${idx}" value="${m.initialTargetSec}" />
+            </label>
+            <label class="field" style="margin:0;">
+              <span style="font-size:11px;">ლიმიტი (ms)</span>
+              <input type="number" min="50" step="50" data-l2="tol" data-idx="${idx}" value="${m.toleranceMs}" />
+            </label>
+            <label class="field" style="margin:0;">
+              <span style="font-size:11px;">დიაპაზონი</span>
+              <input type="text" data-l2="range" data-idx="${idx}" value="${m.retryRange[0]}-${m.retryRange[1]}" />
+            </label>
+          </div>
+        </div>
+      `).join('');
+
+      userCount.textContent = data.users.length;
+      attemptCount.textContent = data.totalAttempts;
+
+      usersBody.innerHTML = data.users.map(u => `
+        <tr>
+          <td>#${u.id}</td>
+          <td>${u.email}</td>
+          <td><span class="pill ${u.has_paid ? 'pill-ok' : 'pill-no'}">${u.has_paid ? 'გადახდილი' : 'არა'}</span></td>
+          <td>${u.level1_hits}/2 ${u.cooldown_until ? '⏳' : ''}</td>
+          <td>${u.best_diff_ms !== null ? (u.best_diff_ms / 1000).toFixed(2) + ' წ' : '—'}</td>
+          <td>
+            <div class="actions">
+              <button class="btn btn-sm btn-success" onclick="act(${u.id}, 'toggle-paid')">$1</button>
+              <button class="btn btn-sm btn-amber" onclick="act(${u.id}, 'clear-cooldown')">2სთ მოხსნა</button>
+              <button class="btn btn-sm btn-ghost" onclick="act(${u.id}, 'reset')">განულება</button>
+              <button class="btn btn-sm btn-danger" onclick="delUser(${u.id})">წაშლა</button>
+            </div>
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="6" style="color:#94a3b8">მომხმარებლები არ არის</td></tr>';
+    }
+
+    async function act(id, action) {
+      await fetch(`/api/admin/users/${id}/${action}`, { method: 'POST' });
+      loadData();
+    }
+
+    async function delUser(id) {
+      if (!confirm('წავშალოთ მომხმარებელი?')) return;
+      await fetch(`/api/admin/users/${id}`, { method: 'DELETE' });
+      loadData();
+    }
+
+    function parseTargetsInput(raw) {
+      const trimmed = raw.trim();
+      const rangeMatch = trimmed.match(/^(\d+)\s*-\s*(\d+)$/);
+      if (rangeMatch) {
+        const min = Number(rangeMatch[1]);
+        const max = Number(rangeMatch[2]);
+        if (min > 0 && max >= min && max - min <= 120) {
+          const out = [];
+          for (let i = min; i <= max; i++) out.push(i);
+          return out;
+        }
+      }
+      return trimmed.split(',').map(s => Number(s.trim())).filter(n => n > 0);
+    }
+
+    document.getElementById('configForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      configMsg.textContent = '';
+      const arr = parseTargetsInput(retryTargetsSec.value);
+      const res = await fetch('/api/admin/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          initialTargetSec: Number(initialTargetSec.value),
+          toleranceMs: Number(toleranceMs.value),
+          retryTargetsSec: arr
+        })
+      });
+      if (res.ok) {
+        configMsg.textContent = '✓ პარამეტრები შენახულია!';
+        loadData();
+      } else {
+        configMsg.textContent = 'შეცდომა შენახვისას';
+      }
+    });
+
+    document.getElementById('level2Form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      level2Msg.textContent = '';
+      const targets = document.querySelectorAll('[data-l2="target"]');
+      const tols = document.querySelectorAll('[data-l2="tol"]');
+      const ranges = document.querySelectorAll('[data-l2="range"]');
+      const missions = Array.from(targets).map((el, i) => {
+        const parts = (ranges[i].value || '1-15').split('-').map(n => Number(n.trim()));
+        return {
+          initialTargetSec: Number(el.value),
+          toleranceMs: Number(tols[i].value),
+          retryMin: parts[0] || 1,
+          retryMax: parts[1] || 15,
+        };
+      });
+      const res = await fetch('/api/admin/level2', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ missions })
+      });
+      if (res.ok) {
+        level2Msg.textContent = '✓ დონე 2 შენახულია!';
+        loadData();
+      } else {
+        level2Msg.textContent = 'შეცდომა შენახვისას';
+      }
+    });
+
+    async function openLevel1(query = '') {
+      const res = await fetch('/api/admin/ensure-level1', { method: 'POST' });
+      const data = await res.json();
+      if (res.ok) {
+        window.open(`${data.url}${query}`, '_blank');
+      } else {
+        alert(data.error || 'სერვერი ვერ ჩაირთო');
+      }
+    }
+
+    document.getElementById('openLvl1Btn').addEventListener('click', () => openLevel1(''));
+    document.getElementById('openL1VideoBtn').addEventListener('click', () => openLevel1('/?preview=video'));
+    document.getElementById('openCutsceneBtn').addEventListener('click', () => openLevel1('/?preview=cutscene'));
+    document.getElementById('openLvl2Btn').addEventListener('click', () => window.open('/level2/', '_blank'));
+    document.getElementById('openL2M1Btn').addEventListener('click', () => window.open('/level2/?preview=m1', '_blank'));
+    document.getElementById('openL2V12Btn').addEventListener('click', () => window.open('/level2/?preview=v12', '_blank'));
+    document.getElementById('openL2After1Btn').addEventListener('click', () => window.open('/level2/?preview=after1', '_blank'));
+    document.getElementById('openL2M2Btn').addEventListener('click', () => window.open('/level2/?preview=m2', '_blank'));
+    document.getElementById('openL2V23Btn').addEventListener('click', () => window.open('/level2/?preview=v23', '_blank'));
+    document.getElementById('openL2After2Btn').addEventListener('click', () => window.open('/level2/?preview=after2', '_blank'));
+    document.getElementById('openL2M3Btn').addEventListener('click', () => window.open('/level2/?preview=m3', '_blank'));
+    document.getElementById('openL2V34Btn').addEventListener('click', () => window.open('/level2/?preview=v34', '_blank'));
+    document.getElementById('openL2EndBtn').addEventListener('click', () => window.open('/level2/?preview=ending', '_blank'));
+    document.getElementById('refreshBtn').addEventListener('click', loadData);
+    loadData();
+  </script>
+</body>
+</html>
