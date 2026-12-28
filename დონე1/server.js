@@ -1,5 +1,6 @@
 const express = require('express');
 const path = require('path');
+const crypto = require('crypto');
 const {
   db,
   hashPassword,
@@ -188,7 +189,7 @@ app.post('/api/attempts', requireAuth, (req, res) => {
     if (currentHits >= 2) {
       won = true;
       db.prepare(
-        `UPDATE users SET level1_hits = 0, cooldown_until = datetime('now', '+2 hours') WHERE id = ?`
+        `UPDATE users SET level1_hits = 0, cooldown_reduced_for = NULL, cooldown_until = datetime('now', '+2 hours') WHERE id = ?`
       ).run(req.user.id);
       const updated = db.prepare('SELECT cooldown_until FROM users WHERE id = ?').get(req.user.id);
       cooldownUntil = updated?.cooldown_until || null;
@@ -210,6 +211,70 @@ app.post('/api/attempts', requireAuth, (req, res) => {
     is_win: won,
     cooldown_until: cooldownUntil,
   });
+});
+
+// ---------- Rewarded ad: shorten the 2-hour cooldown by 30 minutes ----------
+// Demo verification: the server issues a one-time token when the ad starts and
+// only accepts the reward if at least ~15 s have passed. A real ad network must
+// instead send its own server-side callback (SSV) before a reward is granted.
+const AD_REWARD_SECONDS = 15;
+const AD_COOLDOWN_CUT_MS = 30 * 60 * 1000;
+const adTokens = new Map(); // token -> { userId, cooldownUntil, issuedAt }
+
+function sqlToMs(value) {
+  return value ? new Date(value.replace(' ', 'T') + 'Z').getTime() : 0;
+}
+
+function msToSql(ms) {
+  return new Date(ms).toISOString().replace('T', ' ').slice(0, 19);
+}
+
+app.post('/api/ads/reward-start', requireAuth, (req, res) => {
+  const activeUntil = sqlToMs(req.user.cooldown_until);
+  if (!activeUntil || activeUntil <= Date.now()) {
+    return res.status(400).json({ error: 'ახლა ლოდინის რეჟიმი არ არის აქტიური' });
+  }
+  const row = db.prepare('SELECT cooldown_reduced_for FROM users WHERE id = ?').get(req.user.id);
+  if (row?.cooldown_reduced_for === req.user.cooldown_until) {
+    return res.status(409).json({ error: 'ამ ლოდინზე ბონუსი უკვე გამოყენებულია' });
+  }
+
+  const token = crypto.randomBytes(24).toString('hex');
+  adTokens.set(token, {
+    userId: req.user.id,
+    cooldownUntil: req.user.cooldown_until,
+    issuedAt: Date.now(),
+  });
+  res.status(201).json({ ad_token: token, seconds: AD_REWARD_SECONDS });
+});
+
+app.post('/api/ads/reward-claim', requireAuth, (req, res) => {
+  const token = (req.body || {}).ad_token;
+  const entry = typeof token === 'string' ? adTokens.get(token) : null;
+  if (token) adTokens.delete(token); // one-time use
+
+  if (!entry || entry.userId !== req.user.id) {
+    return res.status(400).json({ error: 'რეკლამის ვერიფიკაცია ვერ მოხერხდა' });
+  }
+  if (Date.now() - entry.issuedAt < (AD_REWARD_SECONDS - 1) * 1000) {
+    return res.status(400).json({ error: 'რეკლამა სრულად არ ნახულა' });
+  }
+
+  const row = db.prepare('SELECT cooldown_until, cooldown_reduced_for FROM users WHERE id = ?').get(req.user.id);
+  if (!row?.cooldown_until || row.cooldown_until !== entry.cooldownUntil) {
+    return res.status(409).json({ error: 'ლოდინი უკვე შეიცვალა' });
+  }
+  if (row.cooldown_reduced_for === row.cooldown_until) {
+    return res.status(409).json({ error: 'ამ ლოდინზე ბონუსი უკვე გამოყენებულია' });
+  }
+
+  const newUntil = msToSql(sqlToMs(row.cooldown_until) - AD_COOLDOWN_CUT_MS);
+  db.prepare('UPDATE users SET cooldown_until = ?, cooldown_reduced_for = ? WHERE id = ?').run(
+    newUntil,
+    newUntil,
+    req.user.id
+  );
+  res.json({ ok: true, cooldown_until: newUntil });
 });
 
 // Top 10 Leaderboard: closest to target (best attempt per user)

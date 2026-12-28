@@ -50,6 +50,9 @@ if (!userCols.some((c) => c.name === 'cooldown_until')) {
 if (!userCols.some((c) => c.name === 'level1_hits')) {
   db.exec('ALTER TABLE users ADD COLUMN level1_hits INTEGER NOT NULL DEFAULT 0;');
 }
+if (!userCols.some((c) => c.name === 'cooldown_reduced_for')) {
+  db.exec('ALTER TABLE users ADD COLUMN cooldown_reduced_for TEXT;');
+}
 
 function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');

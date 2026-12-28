@@ -134,7 +134,8 @@
   const resActual = document.getElementById('resActual');
   const resDiff = document.getElementById('resDiff');
   const resultMessage = document.getElementById('resultMessage');
-  const nextActionBtn = document.getElementById('nextActionBtn');
+  const nextActionBtn = document.getElementById("nextActionBtn");
+  const varAdBtn = document.getElementById("varAdBtn");
   const replayLevel2Btn = document.getElementById('replayLevel2Btn');
 
   const pills = [
@@ -723,6 +724,7 @@
 
   confirmStartBtn.addEventListener('click', () => {
     clearTensionFx();
+    if (window.Ads) window.Ads.setTimerRunning(true);
     const m = missions[missionIdx];
     const targetMs = currentTargetSec * 1000;
 
@@ -756,6 +758,8 @@
   stopTimerBtn.addEventListener('click', () => {
     if (timerStartPerf === null) return;
     clearTensionFx();
+    if (window.Ads) window.Ads.setTimerRunning(false);
+    varAdBtn.classList.add("hidden");
     const m = missions[missionIdx];
     const actualMs = Math.round(performance.now() - timerStartPerf);
     timerStartPerf = null;
@@ -811,6 +815,8 @@
       resultTitle.textContent = `გოლი გაუშვი! (${heroGoals} - ${oppGoals})`;
       resultMessage.textContent = `${m.missSpeaker}: ${m.missQuote} — კიდევ ${3 - oppGoals} გაშვებულ გოლზე მატჩს წააგებ!`;
       nextActionBtn.querySelector('span').textContent = 'თავიდან დარტყმა (ახალი რიცხვით)';
+      // VAR rewarded ad: only from mission 2 onward (per გეგმა)
+      varAdBtn.classList.toggle("hidden", m.id < 2);
     }
 
     showStage(stateResult);
@@ -848,12 +854,31 @@
   });
 
   function resetMatch() {
-    heroGoals = 0;
-    oppGoals = 0;
-    scoreHero.textContent = '0';
-    scoreOpp.textContent = '0';
-    loadMission(0);
+    const go = () => {
+      heroGoals = 0;
+      oppGoals = 0;
+      scoreHero.textContent = "0";
+      scoreOpp.textContent = "0";
+      loadMission(0);
+    };
+    // Restarting the whole match: a natural pause, so an interstitial may play first
+    if (window.Ads && window.Ads.showInterstitialAd({ onDone: go })) return;
+    go();
   }
+
+  varAdBtn.addEventListener("click", () => {
+    const m = missions[missionIdx];
+    varAdBtn.classList.add("hidden");
+    window.Ads.showRewardedAd({
+      title: "VAR რეკლამა",
+      text: "უყურე 15-წამიან რეკლამას და აცდენა გაუქმდება — მისიას ახალი რიცხვით გააგრძელებ.",
+      onReward: () => {
+        oppGoals = Math.max(0, oppGoals - 1);
+        scoreOpp.textContent = String(oppGoals);
+        loadMission(missionIdx, pickRandomTarget(m.retryRange[0], m.retryRange[1], currentTargetSec));
+      },
+    });
+  });
 
   replayLevel2Btn.addEventListener('click', resetMatch);
   if (restartMatchBtn) restartMatchBtn.addEventListener('click', resetMatch);

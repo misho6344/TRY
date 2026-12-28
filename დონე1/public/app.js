@@ -389,11 +389,13 @@
     runningTargetHint.innerHTML = `მიზანი: <strong>${currentTargetSec} წამი</strong> • დრო დამალულია`;
     if (artStatusText) artStatusText.textContent = 'ტაიმერი გაშვებულია ფონურად...';
     timerStartPerf = performance.now();
+    if (window.Ads) window.Ads.setTimerRunning(true);
     showGameStage(stateRunning);
   });
 
   stopTimerBtn.addEventListener('click', async () => {
     if (timerStartPerf === null) return;
+    if (window.Ads) window.Ads.setTimerRunning(false);
     const actualMs = Math.round(performance.now() - timerStartPerf);
     timerStartPerf = null;
 
@@ -791,13 +793,63 @@
   }
 
   nextActionBtn.addEventListener('click', () => {
-    if (lastRoundWon) {
-      initPrompt(level1.initialTargetSec);
-    } else {
-      const nextSec = pickDifferentTargetSec(currentTargetSec);
-      initPrompt(nextSec);
-    }
+    const proceed = () => {
+      if (lastRoundWon) {
+        initPrompt(level1.initialTargetSec);
+      } else {
+        const nextSec = pickDifferentTargetSec(currentTargetSec);
+        initPrompt(nextSec);
+      }
+    };
+    // After a miss, the next attempt is a natural pause: an interstitial may play first
+    // (frequency-capped by ads.js). Wins go straight on.
+    if (!lastRoundWon && window.Ads && window.Ads.showInterstitialAd({ onDone: proceed })) return;
+    proceed();
   });
+
+  // Rewarded ad on the cooldown screen: shortens the 2-hour wait by 30 minutes
+  const cooldownAdBtn = document.getElementById('cooldownAdBtn');
+  const cooldownAdStatus = document.getElementById('cooldownAdStatus');
+
+  function showCooldownAdStatus(message) {
+    if (!cooldownAdStatus) return;
+    cooldownAdStatus.textContent = message;
+    cooldownAdStatus.classList.remove('hidden');
+  }
+
+  if (cooldownAdBtn && window.Ads) {
+    cooldownAdBtn.addEventListener('click', () => {
+      let adToken = null;
+      const started = window.Ads.showRewardedAd({
+        title: 'ლოდინის შემცირება',
+        text: 'უყურე 15-წამიან რეკლამას და შენი შემდეგი თამაში 30 წუთით ადრე გაიხსნება.',
+        onStart: async () => {
+          try {
+            const data = await api('/api/ads/reward-start', { method: 'POST' });
+            adToken = data.ad_token;
+          } catch (err) {
+            showCooldownAdStatus(err.message);
+          }
+        },
+        onReward: async () => {
+          if (!adToken) return;
+          try {
+            const data = await api('/api/ads/reward-claim', {
+              method: 'POST',
+              body: JSON.stringify({ ad_token: adToken }),
+            });
+            currentUser.cooldown_until = data.cooldown_until;
+            showCooldownAdStatus('✅ ლოდინი 30 წუთით შემცირდა!');
+            // If the reduced wait has already ended, go straight back to play
+            if (!checkAndRenderCooldown()) initPrompt(level1.initialTargetSec);
+          } catch (err) {
+            showCooldownAdStatus(err.message);
+          }
+        },
+      });
+      if (!started) showCooldownAdStatus('რეკლამა ახლა არ არის ხელმისაწვდომი.');
+    });
+  }
 
   async function loadProfileAndLeaderboard() {
     if (!token) return;
