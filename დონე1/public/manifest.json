@@ -1,6 +1,6 @@
 {
-  "name": "რეაქცია — Reaction Timing Game",
-  "short_name": "რეაქცია",
+  "name": "TRY — Timing Game",
+  "short_name": "TRY",
   "description": "ზუსტი დროის რეაქციის თამაში — 1$ ყველა პლატფორმაზე",
   "start_url": "/",
   "display": "standalone",

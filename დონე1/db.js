@@ -2,7 +2,7 @@ const { DatabaseSync } = require('node:sqlite');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
-const dbPath = path.join(__dirname, 'reaction.db');
+const dbPath = path.join(__dirname, 'try.db');
 const db = new DatabaseSync(dbPath);
 
 // Initialize tables

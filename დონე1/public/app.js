@@ -1,5 +1,5 @@
 (() => {
-  const TOKEN_KEY = 'reaction_auth_token';
+  const TOKEN_KEY = 'try_auth_token';
 
   // State
   let authMode = 'register'; // 'register' | 'login'

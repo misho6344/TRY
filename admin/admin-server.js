@@ -19,7 +19,7 @@ if (!lvl1Dir) {
 }
 
 const express = require(path.join(lvl1Dir, 'node_modules', 'express'));
-const db = new DatabaseSync(path.join(lvl1Dir, 'reaction.db'));
+const db = new DatabaseSync(path.join(lvl1Dir, 'try.db'));
 const levelsJsPath = path.join(lvl1Dir, 'public', 'levels.js');
 const level2JsPath = lvl2Dir ? path.join(lvl2Dir, 'level2.js') : null;
 

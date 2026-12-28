@@ -1,7 +1,7 @@
 {
-  "name": "reaction-game",
+  "name": "try-game",
   "version": "1.0.0",
-  "description": "Reaction Timing Game - Level 1 with Email Auth, $1 Unlock, and Top 10 Leaderboard",
+  "description": "TRY - Timing Game - Level 1 with Email Auth, $1 Unlock, and Top 10 Leaderboard",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
