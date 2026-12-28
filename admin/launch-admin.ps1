@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'SilentlyContinue'
-$adminDir = 'c:\Users\user\Desktop\reaction\admin'
+$adminDir = 'c:\Users\user\Desktop\TRY\admin'
 $url = 'http://localhost:3001'
 
 function Test-AdminUp {
