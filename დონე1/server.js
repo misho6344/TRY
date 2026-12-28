@@ -213,12 +213,12 @@ app.post('/api/attempts', requireAuth, (req, res) => {
   });
 });
 
-// ---------- Rewarded ad: shorten the 2-hour cooldown by 30 minutes ----------
+// ---------- Rewarded ad: shorten the 2-hour cooldown by 35 minutes per ad (2 ads: ends at about 50 minutes) ----------
 // Demo verification: the server issues a one-time token when the ad starts and
 // only accepts the reward if at least ~15 s have passed. A real ad network must
 // instead send its own server-side callback (SSV) before a reward is granted.
 const AD_REWARD_SECONDS = 15;
-const AD_COOLDOWN_CUT_MS = 30 * 60 * 1000;
+const AD_COOLDOWN_CUT_MS = 35 * 60 * 1000;
 const AD_MAX_PER_COOLDOWN = 2; // up to 2 ads per cooldown (max 1 hour total)
 const adTokens = new Map(); // token -> { userId, cooldownUntil, issuedAt }
 
