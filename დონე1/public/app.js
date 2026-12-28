@@ -830,7 +830,7 @@
       const adToken = data.ad_token;
       const started = window.Ads.showRewardedAd({
         title: 'ლოდინის შემცირება',
-        text: 'უყურე 15-წამიან რეკლამას და შენი შემდეგი თამაში 30 წუთით ადრე გაიხსნება. შეგიძლია მაქსიმუმ 2-ჯერ, ლოდინის პირველ 10 წუთში.',
+        text: 'უყურე 15-წამიან რეკლამას და შენი შემდეგი თამაში 30 წუთით ადრე გაიხსნება. შეგიძლია მაქსიმუმ 2-ჯერ.',
         onReward: async () => {
           try {
             const claim = await api('/api/ads/reward-claim', {

@@ -121,7 +121,6 @@ app.get('/api/admin/overview', (req, res) => {
         u.paid_platform,
         u.level1_hits,
         u.cooldown_until,
-        u.cooldown_started_at,
         u.cooldown_ad_count,
         u.created_at,
         (SELECT COUNT(*) FROM attempts a WHERE a.user_id = u.id) AS attempts_count,
@@ -135,7 +134,6 @@ app.get('/api/admin/overview', (req, res) => {
 
   const adRules = {
     cutMs: adConfig.AD_COOLDOWN_CUT_MS,
-    windowMs: adConfig.AD_WINDOW_MS,
     maxPerCooldown: adConfig.AD_MAX_PER_COOLDOWN,
   };
 
