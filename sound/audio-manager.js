@@ -49,11 +49,11 @@
     const audio = makeAudio(key, options.volume ?? 0.65, false);
     if (!audio) return null;
     if (options.playbackRate) audio.playbackRate = options.playbackRate;
-    active.add(audio);
-    audio.addEventListener('ended', () => active.delete(audio), { once: true });
-    audio.addEventListener('error', () => active.delete(audio), { once: true });
     const start = () => {
-      if (muted) { active.delete(audio); return; }
+      if (muted) return;
+      active.add(audio);
+      audio.addEventListener('ended', () => active.delete(audio), { once: true });
+      audio.addEventListener('error', () => active.delete(audio), { once: true });
       audio.play().catch(() => active.delete(audio));
     };
     if (options.delay > 0) window.setTimeout(start, options.delay);
