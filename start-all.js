@@ -27,7 +27,6 @@ function run(name, cwd, command, args, env = {}) {
     cwd,
     env: { ...process.env, ...env },
     stdio: 'inherit',
-    shell: process.platform === 'win32',
   });
   child.on('exit', (code) => console.log(`[${name}] stopped (code ${code})`));
   children.push(child);
