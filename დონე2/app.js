@@ -7,34 +7,7 @@
   let heroGoals = 0;
   let oppGoals = 0;
   let tensionTimers = [];
-  let audioCtx = null;
   let frogCroakVariant = 0;
-
-  function playTone(freq, duration, type = 'sine', gainVal = 0.08) {
-    if (window.GameAudio && window.GameAudio.isMuted()) return;
-    try {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-      gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + duration);
-    } catch (_) {}
-  }
-
-  function playGoalSound() {
-    window.GameAudio?.synth('success');
-  }
-
-  function playMissSound() {
-    playTone(220, 0.18, 'sawtooth', 0.09);
-    setTimeout(() => playTone(155, 0.3, 'sawtooth', 0.09), 130);
-  }
 
   // DOM
   const soccerStageCard = document.getElementById('soccerStageCard');
@@ -321,9 +294,10 @@
   }
 
   function showCharacterBubble({ speaker, text, spotX, spotY, bubbleLeft, bubbleTop, tailRight = false, isMiss = false }) {
-    if (window.GameAudio) {
+    // The frog only croaks when an opponent taunts; dialogue scenes stay quiet under the music
+    if (window.GameAudio && isMiss) {
       const croakKey = frogCroakVariant++ % 2 === 0 ? 'frogCroak' : 'frogCroakAlt';
-      window.GameAudio.play(croakKey, { volume: isMiss ? 0.34 : 0.2 });
+      window.GameAudio.play(croakKey, { volume: 0.3, delay: 700 });
     }
     if (speakerSpotlight) {
       speakerSpotlight.style.left = `${spotX}%`;
@@ -364,13 +338,14 @@
 
   function playTransitionVideo(videoSrc, labelTitle, labelSubtitle, onDone) {
     if (window.GameAudio) window.GameAudio.stopLoop('crowdAmbience');
+    window.GameAudio?.stopEffects();
     window.GameAudio?.synth('transition');
     stopVictoryCutscene();
     stopSceneVideo();
     resetVisualFx();
     setActiveSceneLayer(0);
     if (bgMusic) {
-      bgMusic.volume = 0.12; // Keep soundtrack playing softly in background during video
+      bgMusic.volume = 0.03; // Stay out of the way of the video's own sound
       if (musicEnabled && bgMusic.paused) bgMusic.play().catch(() => {});
     }
 
@@ -494,6 +469,7 @@
   let pendingNextMissionIdx = 1;
 
   function playIntermissionCutscene(completedMissionId, nextIdx) {
+    window.GameAudio?.stopEffects();
     if (window.GameAudio) window.GameAudio.stopLoop('crowdAmbience');
     stopVictoryCutscene();
     stopSceneVideo();
@@ -558,11 +534,12 @@
   }
 
   function playVictoryEndingScene() {
+    window.GameAudio?.stopEffects();
     if (window.GameAudio) {
       window.GameAudio.stopLoop('crowdAmbience');
       window.GameAudio.play('crowdCheer', { volume: 0.65 });
-      window.GameAudio.play('applause', { volume: 0.45, delay: 450 });
-      window.GameAudio.play('fanfare', { volume: 0.5, delay: 900 });
+      window.GameAudio.play('fanfare', { volume: 0.5, delay: 200 });
+      window.GameAudio.play('applause', { volume: 0.4, delay: 3200 });
     }
     stopVictoryCutscene();
     stopSceneVideo();
@@ -575,7 +552,6 @@
     soccerStageCard.classList.add('victory-pan');
     artStatusText.textContent = '🏆 დონე 2 მოგებულია — ჩემპიონების ზეიმი!';
     showStage(stateComplete);
-    window.GameAudio?.synth('levelComplete');
     spawnParticles(0.5, 0.35, 65, ['#fde047', '#34d399', '#60a5fa', '#f472b6', '#ffffff']);
 
     const beats = [
@@ -630,7 +606,8 @@
   }
 
   function loadMission(idx, customTargetSec = null) {
-    if (window.GameAudio) window.GameAudio.loop('crowdAmbience', 0.14);
+    window.GameAudio?.stopEffects();
+    if (window.GameAudio) window.GameAudio.loop('crowdAmbience', 0.08);
     stopVictoryCutscene();
     stopSceneVideo();
     switchMusicTrack('/sound/soundtrack.mp3');
@@ -705,19 +682,16 @@
     if (window.GameAudio) {
       if (m.missType === 'weak-roll') {
         window.GameAudio.play('ballBounce', { volume: 0.42 });
-        window.GameAudio.play('boing', { volume: 0.28, delay: 260 });
-        window.GameAudio.synth('save', { delay: 480 });
+        window.GameAudio.synth('save', { delay: 500 });
       }
       else if (m.missType === 'mud-tackle') {
         window.GameAudio.play('mudSplash', { volume: 0.58 });
         window.GameAudio.play('landGrass', { volume: 0.24, delay: 160 });
       }
       else {
-        window.GameAudio.play('ballBounceAlt', { volume: 0.42, delay: 380 });
-        window.GameAudio.play('dramatic', { volume: 0.24, delay: 520 });
+        window.GameAudio.play('ballBounceAlt', { volume: 0.35, delay: 800 });
         window.GameAudio.synth('crossbar', { delay: 450 });
       }
-      window.GameAudio.synth('laugh', { delay: 1000 });
     }
     resetVisualFx();
     soccerStageCard.classList.add('shake');
@@ -779,8 +753,8 @@
       : 'დააკვირდი ბურთს... გააჩერე ზუსტ წამზე!';
 
     if (missionIdx === 0 && heroGoals === 0 && oppGoals === 0) window.GameAudio?.synth('gameStart');
-    playTone(440, 0.12, 'sine', 0.08);
-    if (window.GameAudio) window.GameAudio.play('whistle', { volume: 0.28 });
+    window.GameAudio?.stopEffects();
+    window.GameAudio?.play('whistle', { volume: 0.28 });
     soccerStageCard.classList.add('running-active');
     timerStartPerf = performance.now();
     showStage(stateRunning);
@@ -828,7 +802,6 @@
     accuracyStatusTag.textContent = isHit ? 'გოლი!' : 'აცდენა!';
 
     if (isHit) {
-      playGoalSound();
       playGoalAnimation(m);
       resultIcon.textContent = '⚽';
       resultTitle.textContent = `გოლი! ${m.title} შესრულდა!`;
@@ -838,7 +811,6 @@
     } else {
       oppGoals += 1;
       scoreOpp.textContent = String(oppGoals);
-      playMissSound();
       playMissAnimation(m);
 
       // Animate opponent counter-attack ball flying back toward player's net
@@ -856,7 +828,8 @@
         if (window.GameAudio) {
           window.GameAudio.play('whistle', { volume: 0.5 });
           window.GameAudio.play('gameOver', { volume: 0.42, delay: 250 });
-          window.GameAudio.synth('impact');
+          window.GameAudio.stopLoop('crowdAmbience');
+          window.GameAudio.synth('laugh', { delay: 1700 });
         }
         artStatusText.textContent = '😭 მატჩი წაგებულია — მეტოქემ 3 გოლი გაგიტანა!';
         showStage(stateMatchLost);
@@ -925,9 +898,11 @@
       title: "VAR რეკლამა",
       text: "უყურე 15-წამიან რეკლამას და აცდენა გაუქმდება — მისიას ახალი რიცხვით გააგრძელებ.",
       onReward: () => {
+        window.GameAudio?.synth('success');
         oppGoals = Math.max(0, oppGoals - 1);
         scoreOpp.textContent = String(oppGoals);
         loadMission(missionIdx, pickRandomTarget(m.retryRange[0], m.retryRange[1], currentTargetSec));
+        window.GameAudio?.play('boing', { volume: 0.3 });
       },
     });
   });

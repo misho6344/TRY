@@ -32,8 +32,43 @@
     landGrass: 'freesound_community-landing-on-grass-40650.mp3',
     running: 'freesound_community-running-sounds-6003.mp3',
   };
+  // Many recordings are long (the whoosh file is over 5 minutes) or start with silence.
+  // [start, length] in seconds of the part to play; files not listed are short enough as they are.
+  const CLIPS = {
+    cock: [0.75, 0.5],
+    whoosh: [0, 0.8],
+    ricochet: [1.05, 0.9],
+    saloonDoor: [0, 1.6],
+    footsteps: [0.3, 1.6],
+    ballBounce: [1.75, 1.5],
+    ballBounceAlt: [1.25, 1.2],
+    goalNet: [0, 2],
+    crowdCheer: [1.3, 3.5],
+    whistle: [0, 1.3],
+    frogCroak: [0, 0.45],
+    frogCroakAlt: [1.45, 0.8],
+    applause: [0, 4],
+    fanfare: [0, 3.7],
+    dramatic: [0, 2.4],
+    running: [0, 1.8],
+  };
+  const FADE_SEC = 0.15;
   let muted = false;
   const active = new Set();
+  const pending = new Set(); // timers of effects that have not started yet
+
+  function later(fn, delay) {
+    const id = window.setTimeout(() => { pending.delete(id); fn(); }, delay);
+    pending.add(id);
+  }
+
+  // Called when the game moves to another stage: nothing from the old stage may carry over.
+  function stopEffects() {
+    pending.forEach((id) => window.clearTimeout(id));
+    pending.clear();
+    active.forEach((audio) => audio.pause());
+    active.clear();
+  }
   const loops = new Map();
   let audioContext = null;
 
@@ -51,17 +86,29 @@
     if (muted) return null;
     const audio = makeAudio(key, options.volume ?? 0.65, false);
     if (!audio) return null;
-    if (options.playbackRate) audio.playbackRate = options.playbackRate;
+    const [from, length] = CLIPS[key] || [0, 0];
+    const base = audio.volume;
     const start = () => {
       if (muted) return;
       active.add(audio);
+      const done = () => { audio.pause(); active.delete(audio); };
       audio.addEventListener('ended', () => active.delete(audio), { once: true });
       audio.addEventListener('error', () => active.delete(audio), { once: true });
+      if (from) audio.currentTime = from;
+      if (length) {
+        // Fade out and stop at the end of the clip
+        audio.addEventListener('playing', () => {
+          const timer = window.setInterval(() => {
+            const left = from + length - audio.currentTime;
+            if (left < FADE_SEC) audio.volume = Math.max(0, base * (left / FADE_SEC));
+            if (left <= 0) done();
+            if (!active.has(audio)) window.clearInterval(timer);
+          }, 30);
+        }, { once: true });
+      }
       audio.play().catch(() => active.delete(audio));
-      // Cut long recordings short where only a brief cue is wanted
-      if (options.maxMs) window.setTimeout(() => { audio.pause(); active.delete(audio); }, options.maxMs);
     };
-    if (options.delay > 0) window.setTimeout(start, options.delay);
+    if (options.delay > 0) later(start, options.delay);
     else start();
     return audio;
   }
@@ -202,14 +249,10 @@
       noise(c, t, 0.07, { volume: 0.2, freq: 700 });
       note(c, 140, t, 0.06, { volume: 0.08, to: 80 });
     }),
-    // a short honky-tonk bar, looped as the saloon's background
+    // quiet room murmur and a glass clink; no melody, so it does not fight the soundtrack
     saloonAmbience: (c) => {
-      [262, 330, 392, 330, 349, 440, 392, 294].forEach((f, i) => {
-        note(c, f, i * 0.3, 0.25, { type: 'triangle', volume: 0.022 });
-        note(c, f * 1.006, i * 0.3, 0.25, { type: 'triangle', volume: 0.014 });
-        if (i % 2 === 0) note(c, i < 4 ? 131 : 175, i * 0.3, 0.3, { volume: 0.03 });
-      });
-      noise(c, 0, 2.4, { volume: 0.008, freq: 500 });
+      noise(c, 0, 2.4, { volume: 0.012, freq: 450 });
+      note(c, 2100, 0.6 + Math.random(), 0.12, { volume: 0.012 });
     },
     // football
     keeperDive: (c) => {
@@ -234,7 +277,7 @@
         console.warn('Sound failed:', name, err);
       }
     };
-    if (options.delay > 0) window.setTimeout(start, options.delay);
+    if (options.delay > 0) later(start, options.delay);
     else start();
   }
 
@@ -272,5 +315,5 @@
     if (button && !button.disabled && !button.contains(e.relatedTarget)) window.GameAudio.synth('hover');
   });
 
-  window.GameAudio = { play, loop, stopLoop, setMuted, tone, synth, synthLoop, stopSynthLoop, isMuted: () => muted };
+  window.GameAudio = { play, loop, stopLoop, setMuted, tone, synth, synthLoop, stopSynthLoop, stopEffects, playing: () => active.size, isMuted: () => muted };
 })();
