@@ -10,6 +10,7 @@
   let audioCtx = null;
 
   function playTone(freq, duration, type = 'sine', gainVal = 0.08) {
+    if (window.GameAudio && window.GameAudio.isMuted()) return;
     try {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       const osc = audioCtx.createOscillator();
