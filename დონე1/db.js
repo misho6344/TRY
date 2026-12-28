@@ -5,6 +5,11 @@ const crypto = require('node:crypto');
 const dbPath = path.join(__dirname, 'try.db');
 const db = new DatabaseSync(dbPath);
 
+// The game server and the admin panel both load this file, possibly at the same moment:
+// wait for the lock, and run the schema setup in one write transaction.
+db.exec('PRAGMA busy_timeout = 5000;');
+db.exec('BEGIN IMMEDIATE;');
+
 // Initialize tables
 db.exec(`
   CREATE TABLE IF NOT EXISTS users (
@@ -59,6 +64,7 @@ if (!userCols.some((c) => c.name === 'cooldown_started_at')) {
 if (!userCols.some((c) => c.name === 'cooldown_ad_count')) {
   db.exec('ALTER TABLE users ADD COLUMN cooldown_ad_count INTEGER NOT NULL DEFAULT 0;');
 }
+db.exec('COMMIT;');
 
 function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');

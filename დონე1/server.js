@@ -8,6 +8,7 @@ const {
   createSession,
   getUserByToken,
 } = require('./db');
+const { AD_COOLDOWN_CUT_MS, AD_WINDOW_MS, AD_MAX_PER_COOLDOWN } = require('./ad-config');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -218,9 +219,6 @@ app.post('/api/attempts', requireAuth, (req, res) => {
 // only accepts the reward if at least ~15 s have passed. A real ad network must
 // instead send its own server-side callback (SSV) before a reward is granted.
 const AD_REWARD_SECONDS = 15;
-const AD_COOLDOWN_CUT_MS = 30 * 60 * 1000;
-const AD_WINDOW_MS = 10 * 60 * 1000; // ads can only be started in the first 10 minutes of a cooldown
-const AD_MAX_PER_COOLDOWN = 2; // up to 2 ads per cooldown (max 1 hour total)
 const adTokens = new Map(); // token -> { userId, cooldownUntil, issuedAt }
 
 function sqlToMs(value) {
