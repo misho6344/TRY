@@ -1,5 +1,5 @@
 ﻿$ErrorActionPreference = 'SilentlyContinue'
-$projectDir = 'c:\Users\user\Desktop\reaction\დონე1'
+$projectDir = 'c:\Users\user\Desktop\TRY\დონე1'
 $url = 'http://localhost:3000'
 
 function Test-ServerUp {
