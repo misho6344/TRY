@@ -708,7 +708,8 @@
         window.GameAudio.play('landGrass', { volume: 0.24, delay: 160 });
       }
       else {
-        window.GameAudio.play('dramatic', { volume: 0.38, delay: 380 });
+        window.GameAudio.play('ballBounceAlt', { volume: 0.42, delay: 380 });
+        window.GameAudio.play('dramatic', { volume: 0.24, delay: 520 });
         window.GameAudio.tone(620, 0.2, 'square', 0.035);
       }
     }
