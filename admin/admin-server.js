@@ -14,7 +14,7 @@ const lvl2Dir = dirs.find((d) => d.name.endsWith('2'))
   : null;
 
 if (!lvl1Dir) {
-  throw new Error('დონე1 საქაღალდე ვერ მოიძებნა');
+  throw new Error('level1 folder not found');
 }
 
 const express = require(path.join(lvl1Dir, 'node_modules', 'express'));
@@ -32,6 +32,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 if (lvl2Dir) {
   app.use('/level2', express.static(lvl2Dir));
   app.use('/sound', express.static(path.join(rootDir, 'sound')));
+  app.use('/shared', express.static(path.join(rootDir, 'shared')));
 }
 
 function isPortOpen(port) {
@@ -79,7 +80,7 @@ function writeLevel1Config({ initialTargetSec, toleranceMs, retryTargetsSec }) {
 window.GAME_LEVELS = [
   {
     level: 1,
-    name: 'ლეველ 1 — ბრმა ტაიმერი',
+    name: 'Level 1 — Blind Timer',
     initialTargetSec: ${Number(initialTargetSec)},
     // Changed numbers when the player misses
     retryTargetsSec: [${retryTargetsSec.map((n) => Number(n)).join(', ')}],
@@ -102,8 +103,8 @@ function readLevel2Missions() {
 function writeLevel2Missions(missions) {
   if (!level2JsPath) return;
   const content = `/**
- * დონე 2 — „ბაყაყების ფეხბურთი (FROG SOCCER)“
- * 3 მისია + ჰიტის და აცდენის კომედიური ანიმაციები
+ * Level 2 — Frog Soccer
+ * 3 missions + hit & miss comedy animations
  */
 window.LEVEL_2_MISSIONS = ${JSON.stringify(missions, null, 2)};
 `;
@@ -144,7 +145,7 @@ app.get('/api/admin/overview', (req, res) => {
 app.post('/api/admin/level2', (req, res) => {
   const updates = req.body?.missions;
   if (!Array.isArray(updates) || updates.length === 0) {
-    return res.status(400).json({ error: 'არასწორი მისიების მონაცემები' });
+    return res.status(400).json({ error: 'Invalid mission data' });
   }
   const current = readLevel2Missions();
   const merged = current.map((m, i) => {
@@ -172,7 +173,7 @@ app.post('/api/admin/config', (req, res) => {
     !Array.isArray(retryTargetsSec) ||
     retryTargetsSec.length === 0
   ) {
-    return res.status(400).json({ error: 'არასწორი პარამეტრები' });
+    return res.status(400).json({ error: 'Invalid parameters' });
   }
 
   writeLevel1Config({
@@ -187,7 +188,7 @@ app.post('/api/admin/config', (req, res) => {
 app.post('/api/admin/users/:id/toggle-paid', (req, res) => {
   const id = Number(req.params.id);
   const user = db.prepare('SELECT id, has_paid FROM users WHERE id = ?').get(id);
-  if (!user) return res.status(404).json({ error: 'მომხმარებელი ვერ მოიძებნა' });
+  if (!user) return res.status(404).json({ error: 'User not found' });
 
   const nextPaid = user.has_paid ? 0 : 1;
   db.prepare(
@@ -220,7 +221,7 @@ app.delete('/api/admin/users/:id', (req, res) => {
 app.post('/api/admin/ensure-level1', async (req, res) => {
   const up = await ensureLevel1ServerRunning();
   if (!up) {
-    return res.status(500).json({ error: 'დონე 1-ის სერვერი ვერ ჩაირთო' });
+    return res.status(500).json({ error: 'Failed to start Level 1 server' });
   }
   res.json({ ok: true, url: 'http://localhost:3000' });
 });

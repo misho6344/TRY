@@ -1,15 +1,15 @@
-# Game audio
+# Game Audio
 
-თამაშის ყველა საერთო აუდიოფაილი ინახება ამ საქაღალდეში და ორივე დონე იყენებს ერთსა და იმავე მისამართს: `/sound/<filename>`.
+All shared game audio files live in this folder, and both levels serve them at `/sound/<filename>`.
 
-## მუსიკა
-- `soundtrack.mp3` — თამაშის ძირითადი ფონური საუნტრეკი ორივე დონეზე.
-- `dialogue_music.mp3` — მხოლოდ დიალოგებისა და შესაბამისი cutscene-ებისთვის.
+## Music
+- `soundtrack.mp3` — Main background soundtrack for both levels.
+- `dialogue_music.mp3` — Used for dialogue and cutscene scenes.
 
-## ეფექტების მართვა
-- ხმები, რომლებსაც ფაილი არ აქვს (ღილაკები, ტაიმერი, გულისცემა, სალუნი, ფლოქვები, მეკარე, შტანგა, სიცილი და ა.შ.), იგენერირება `audio-manager.js`-ის `SYNTH` ნაწილში.
-- `audio-manager.js` — საერთო აუდიო მენეჯერი; მართავს ეფექტების დაკვრას, გარემოს loop-ებს და Master mute-ს.
-- დონე 1: Western ეფექტები — რევოლვერის ჩახმახი/გასროლა/რიკოშეტი/დარტყმა/გადატენვა; campfire, crickets და desert wind დიალოგურ campfire სცენაში.
-- დონე 2: ფეხბურთის დარტყმა, ბურთის მოძრაობა, ბადეში მოხვედრა, გულშემატკივარი, მსაჯის სასტვენი, ტალახი, ბაყაყის რეაქცია და გამარჯვება/წაგება.
+## Sound Effects Management
+- Sounds without dedicated audio files (buttons, timer ticks, heartbeat, saloon ambience, hooves, keeper dive, crossbar, laugh, etc.) are synthesized in the `SYNTH` section of `audio-manager.js`.
+- `audio-manager.js` — Shared audio manager handling one-shot SFX, ambient loops, and master mute.
+- Level 1: Western effects — revolver cock/gunshot/ricochet/impact/reload; campfire, crickets, and desert wind in the campfire dialogue scene.
+- Level 2: Soccer kick, ball bounce, goal net, crowd ambience/cheers, referee whistle, mud splash, frog croaks, and win/loss cues.
 
-ორივე ვებ-სერვერი ამ საქაღალდეს `/sound` მისამართზე ემსახურება. დონეების არსებული ადგილობრივი soundtrack/dialogue ფაილები შენარჩუნებულია; თამაშის გვერდები საერთო `/sound/` ასლებს იყენებს.
+Both web servers serve this folder at `/sound`.

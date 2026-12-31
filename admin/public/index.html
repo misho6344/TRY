@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ka">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TRY — ადმინ პანელი</title>
+  <title>TRY — Admin Panel</title>
   <style>
     :root {
       --bg: #07090f;
@@ -115,82 +115,82 @@
   <div class="wrap">
     <div class="header">
       <div>
-        <h1>⚙️ TRY — ადმინ პანელი</h1>
-        <div class="sub">მართე დონეები, ანიმაციები, მომხმარებლები, გადახდები და ლოდინის ტაიმერი</div>
+        <h1>⚙️ TRY — Admin Panel</h1>
+        <div class="sub">Manage levels, animations, users, payments, and cooldown timers</div>
       </div>
-      <button id="refreshBtn" class="btn btn-ghost" type="button">განახლება</button>
+      <button id="refreshBtn" class="btn btn-ghost" type="button">Refresh</button>
     </div>
 
     <div class="level-launch-bar">
       <div class="level-group-card">
-        <div class="level-group-title">🎮 დონე 1 — ანიმაციები და გახსნა</div>
+        <div class="level-group-title">🎮 Level 1 — Animations & Launch</div>
         <div class="actions">
-          <button id="openLvl1Btn" class="btn" type="button">🎮 დონე 1-ის გახსნა</button>
-          <button id="openL1VideoBtn" class="btn btn-ghost" type="button">🎥 ბოლო ანიმაციამდე (ვიდეო)</button>
-          <button id="openCutsceneBtn" class="btn btn-success" type="button">🎬 ბოლო ანიმაცია (კოცონი)</button>
+          <button id="openLvl1Btn" class="btn" type="button">🎮 Open Level 1</button>
+          <button id="openL1VideoBtn" class="btn btn-ghost" type="button">🎥 Pre-Finale Video</button>
+          <button id="openCutsceneBtn" class="btn btn-success" type="button">🎬 Ending Cutscene (Campfire)</button>
         </div>
       </div>
       <div class="level-group-card">
-        <div class="level-group-title">⚽ დონე 2 — ანიმაციები და გახსნა</div>
+        <div class="level-group-title">⚽ Level 2 — Animations & Launch</div>
         <div class="actions">
-          <button id="openLvl2Btn" class="btn btn-amber" type="button">⚽ დონე 2-ის გახსნა</button>
-          <button id="openL2M1Btn" class="btn btn-ghost" type="button">🎬 მისია 1</button>
-          <button id="openL2V12Btn" class="btn btn-ghost" type="button">🎥 ვიდეო 1-2</button>
-          <button id="openL2After1Btn" class="btn btn-ghost" type="button">🎞️ მულტფილმი 1→2</button>
-          <button id="openL2M2Btn" class="btn btn-ghost" type="button">🎬 მისია 2</button>
-          <button id="openL2V23Btn" class="btn btn-ghost" type="button">🎥 ვიდეო 2-3-მდე</button>
-          <button id="openL2After2Btn" class="btn btn-ghost" type="button">🎞️ მულტფილმი 2→3</button>
-          <button id="openL2M3Btn" class="btn btn-ghost" type="button">🎬 მისია 3</button>
-          <button id="openL2V34Btn" class="btn btn-ghost" type="button">🎥 ვიდეო 3-4</button>
-          <button id="openL2EndBtn" class="btn btn-success" type="button">🏆 დასასრული (4-ე სცენა)</button>
+          <button id="openLvl2Btn" class="btn btn-amber" type="button">⚽ Open Level 2</button>
+          <button id="openL2M1Btn" class="btn btn-ghost" type="button">🎬 Mission 1</button>
+          <button id="openL2V12Btn" class="btn btn-ghost" type="button">🎥 Video 1-2</button>
+          <button id="openL2After1Btn" class="btn btn-ghost" type="button">🎞️ Cutscene 1→2</button>
+          <button id="openL2M2Btn" class="btn btn-ghost" type="button">🎬 Mission 2</button>
+          <button id="openL2V23Btn" class="btn btn-ghost" type="button">🎥 Pre-Cutscene 2-3 Video</button>
+          <button id="openL2After2Btn" class="btn btn-ghost" type="button">🎞️ Cutscene 2→3</button>
+          <button id="openL2M3Btn" class="btn btn-ghost" type="button">🎬 Mission 3</button>
+          <button id="openL2V34Btn" class="btn btn-ghost" type="button">🎥 Video 3-4</button>
+          <button id="openL2EndBtn" class="btn btn-success" type="button">🏆 Ending (Scene 4)</button>
         </div>
       </div>
     </div>
 
     <div class="grid">
       <section class="card">
-        <h2>🎯 დონე 1-ის პარამეტრები</h2>
+        <h2>🎯 Level 1 Settings</h2>
         <form id="configForm">
           <label class="field">
-            <span>საწყისი მიზანი (წამი)</span>
+            <span>Initial Target (sec)</span>
             <input id="initialTargetSec" type="number" min="1" required />
           </label>
           <label class="field">
-            <span>დასაშვები ცდომილება (მილიწამი, 1000 = 1 წამი)</span>
+            <span>Allowed Error (ms, 1000 = 1 sec)</span>
             <input id="toleranceMs" type="number" min="50" step="50" required />
           </label>
           <label class="field">
-            <span>სათადარიგო რიცხვები (რანდომული არჩევა, მაგ: 1-20 ან 3, 7, 15)</span>
+            <span>Retry Numbers (random pool, e.g. 1-20 or 3, 7, 15)</span>
             <input id="retryTargetsSec" type="text" required />
           </label>
-          <button class="btn" type="submit" style="width:100%">შენახვა (levels.js)</button>
+          <button class="btn" type="submit" style="width:100%">Save (levels.js)</button>
           <div id="configMsg" class="msg"></div>
         </form>
 
         <hr style="border:none;border-top:1px solid rgba(255,255,255,0.08);margin:20px 0;" />
 
-        <h2>⚽ დონე 2-ის მისიები (3 მისია)</h2>
+        <h2>⚽ Level 2 Missions (3 Missions)</h2>
         <form id="level2Form">
           <div id="level2Fields"></div>
-          <button class="btn btn-amber" type="submit" style="width:100%">შენახვა (level2.js)</button>
+          <button class="btn btn-amber" type="submit" style="width:100%">Save (level2.js)</button>
           <div id="level2Msg" class="msg"></div>
         </form>
       </section>
 
       <section class="card">
-        <h2>👥 მომხმარებლები (<span id="userCount">0</span>) • სულ ცდები: <span id="attemptCount">0</span></h2>
+        <h2>👥 Users (<span id="userCount">0</span>) • Total Attempts: <span id="attemptCount">0</span></h2>
         <div id="adRules" class="sub" style="margin-bottom:12px;"></div>
         <div style="overflow-x:auto;">
           <table>
             <thead>
               <tr>
                 <th>ID</th>
-                <th>მეილი</th>
-                <th>$1 სტატუსი</th>
-                <th>მოხვედრა</th>
-                <th>საუკეთესო</th>
-                <th>ლოდინი / რეკლამა</th>
-                <th>მოქმედება</th>
+                <th>Email</th>
+                <th>$1 Status</th>
+                <th>Hits</th>
+                <th>Best</th>
+                <th>Cooldown / Ads</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody id="usersBody"></tbody>
@@ -225,15 +225,15 @@
           <div style="font-size:12px;font-weight:700;color:#fde047;margin-bottom:8px;">${m.title}</div>
           <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
             <label class="field" style="margin:0;">
-              <span style="font-size:11px;">მიზანი (წ)</span>
+              <span style="font-size:11px;">Target (s)</span>
               <input type="number" min="1" data-l2="target" data-idx="${idx}" value="${m.initialTargetSec}" />
             </label>
             <label class="field" style="margin:0;">
-              <span style="font-size:11px;">ლიმიტი (ms)</span>
+              <span style="font-size:11px;">Limit (ms)</span>
               <input type="number" min="50" step="50" data-l2="tol" data-idx="${idx}" value="${m.toleranceMs}" />
             </label>
             <label class="field" style="margin:0;">
-              <span style="font-size:11px;">დიაპაზონი</span>
+              <span style="font-size:11px;">Range</span>
               <input type="text" data-l2="range" data-idx="${idx}" value="${m.retryRange[0]}-${m.retryRange[1]}" />
             </label>
           </div>
@@ -245,26 +245,26 @@
 
       adRules = data.adRules;
       document.getElementById('adRules').textContent =
-        `🎬 რეკლამა: ლოდინს ამცირებს ${adRules.cutMs / 60000} წუთით, მაქსიმუმ ${adRules.maxPerCooldown}-ჯერ ერთ ლოდინზე.`;
+        `🎬 Ad Rule: Reduces cooldown by ${adRules.cutMs / 60000} min, up to ${adRules.maxPerCooldown}x per cooldown.`;
 
       usersBody.innerHTML = data.users.map(u => `
         <tr>
           <td>#${u.id}</td>
           <td>${u.email}</td>
-          <td><span class="pill ${u.has_paid ? 'pill-ok' : 'pill-no'}">${u.has_paid ? 'გადახდილი' : 'არა'}</span></td>
+          <td><span class="pill ${u.has_paid ? 'pill-ok' : 'pill-no'}">${u.has_paid ? 'Paid' : 'No'}</span></td>
           <td>${u.level1_hits}/2</td>
-          <td>${u.best_diff_ms !== null ? (u.best_diff_ms / 1000).toFixed(2) + ' წ' : '—'}</td>
+          <td>${u.best_diff_ms !== null ? (u.best_diff_ms / 1000).toFixed(2) + 's' : '—'}</td>
           <td class="cooldown" data-until="${sqlToMs(u.cooldown_until)}" data-ads="${Number(u.cooldown_ad_count) || 0}"></td>
           <td>
             <div class="actions">
               <button class="btn btn-sm btn-success" onclick="act(${u.id}, 'toggle-paid')">$1</button>
-              <button class="btn btn-sm btn-amber" onclick="act(${u.id}, 'clear-cooldown')">2სთ მოხსნა</button>
-              <button class="btn btn-sm btn-ghost" onclick="act(${u.id}, 'reset')">განულება</button>
-              <button class="btn btn-sm btn-danger" onclick="delUser(${u.id})">წაშლა</button>
+              <button class="btn btn-sm btn-amber" onclick="act(${u.id}, 'clear-cooldown')">Clear 2h</button>
+              <button class="btn btn-sm btn-ghost" onclick="act(${u.id}, 'reset')">Reset</button>
+              <button class="btn btn-sm btn-danger" onclick="delUser(${u.id})">Delete</button>
             </div>
           </td>
         </tr>
-      `).join('') || '<tr><td colspan="7" style="color:#94a3b8">მომხმარებლები არ არის</td></tr>';
+      `).join('') || '<tr><td colspan="7" style="color:#94a3b8">No users yet</td></tr>';
       renderCooldowns();
     }
 
@@ -291,9 +291,9 @@
           return;
         }
         const ads = Number(cell.dataset.ads);
-        const status = ads >= adRules.maxPerCooldown ? 'რეკლამის ლიმიტი ამოიწურა' : 'რეკლამა ხელმისაწვდომია';
-        const cut = ads ? ` (−${(ads * adRules.cutMs) / 60000} წთ)` : '';
-        cell.innerHTML = `⏳ ${formatLeft(until - now)}<div class="sub">ნანახი ${ads}/${adRules.maxPerCooldown}${cut}<br>${status}</div>`;
+        const status = ads >= adRules.maxPerCooldown ? 'Ad limit reached' : 'Ad available';
+        const cut = ads ? ` (−${(ads * adRules.cutMs) / 60000}m)` : '';
+        cell.innerHTML = `⏳ ${formatLeft(until - now)}<div class="sub">Watched ${ads}/${adRules.maxPerCooldown}${cut}<br>${status}</div>`;
       });
     }
     setInterval(renderCooldowns, 1000);
@@ -304,7 +304,7 @@
     }
 
     async function delUser(id) {
-      if (!confirm('წავშალოთ მომხმარებელი?')) return;
+      if (!confirm('Delete this user?')) return;
       await fetch(`/api/admin/users/${id}`, { method: 'DELETE' });
       loadData();
     }
@@ -338,10 +338,10 @@
         })
       });
       if (res.ok) {
-        configMsg.textContent = '✓ პარამეტრები შენახულია!';
+        configMsg.textContent = '✓ Settings saved!';
         loadData();
       } else {
-        configMsg.textContent = 'შეცდომა შენახვისას';
+        configMsg.textContent = 'Error saving settings';
       }
     });
 
@@ -366,10 +366,10 @@
         body: JSON.stringify({ missions })
       });
       if (res.ok) {
-        level2Msg.textContent = '✓ დონე 2 შენახულია!';
+        level2Msg.textContent = '✓ Level 2 saved!';
         loadData();
       } else {
-        level2Msg.textContent = 'შეცდომა შენახვისას';
+        level2Msg.textContent = 'Error saving settings';
       }
     });
 
@@ -379,7 +379,7 @@
       if (res.ok) {
         window.open(`${data.url}${query}`, '_blank');
       } else {
-        alert(data.error || 'სერვერი ვერ ჩაირთო');
+        alert(data.error || 'Server failed to start');
       }
     }
 

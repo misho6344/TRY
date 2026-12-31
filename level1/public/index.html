@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>TRY — Level 1</title>
+  <link rel="icon" type="image/png" href="/game-icon.png" />
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#07090f" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&family=Noto+Sans+Georgian:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="bg-scene-backdrop" aria-hidden="true">
+    <img src="/bg_western.jpg" alt="" class="bg-backdrop-img" />
+    <div class="bg-backdrop-vignette"></div>
+    <div class="bg-western-rays"></div>
+    <div class="bg-desert-dust"></div>
+  </div>
+  <div class="bg-grid"></div>
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <img src="/game-icon.png" alt="TRY" class="brand-icon-img" />
+        <div>
+          <div class="brand-title">TRY</div>
+          <div class="brand-sub">Level 1 • Blind Timer</div>
+        </div>
+      </div>
+
+      <nav id="mainNav" class="nav-pills hidden">
+        <button id="musicToggleBtn" class="nav-pill" type="button">🔊 Sound: ON</button>
+        <button id="navGameBtn" class="nav-pill active" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+          Play
+        </button>
+        <button id="navProfileBtn" class="nav-pill" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+          Profile &amp; Top 10
+        </button>
+        <button id="logoutBtn" class="nav-pill nav-logout" type="button">Log out</button>
+      </nav>
+    </header>
+
+    <main class="main-container">
+      <!-- 1. AUTH SCREEN -->
+      <section id="authSection" class="card auth-card">
+        <div class="card-header">
+          <span class="pill-tag">Account Required</span>
+          <h1>Sign In or Register with Email</h1>
+          <p>Your scores are saved to your profile and appear on the Top 10 Leaderboard.</p>
+        </div>
+
+        <div class="auth-tabs">
+          <button id="tabRegister" class="auth-tab active" type="button">Register</button>
+          <button id="tabLogin" class="auth-tab" type="button">Sign In</button>
+        </div>
+
+        <form id="authForm" class="form-stack">
+          <label class="field">
+            <span>Email Address</span>
+            <input id="emailInput" type="email" required placeholder="name@example.com" autocomplete="email" />
+          </label>
+          <label class="field">
+            <span>Password (min. 6 characters)</span>
+            <input id="passwordInput" type="password" required minlength="6" placeholder="••••••••" autocomplete="current-password" />
+          </label>
+          <div id="authError" class="error-box hidden"></div>
+          <button id="authSubmitBtn" class="btn btn-primary btn-lg" type="submit">
+            <span>Create Account</span>
+          </button>
+        </form>
+      </section>
+
+      <!-- 2. $1.00 CROSS-PLATFORM PAYWALL -->
+      <section id="paywallSection" class="card paywall-card hidden">
+        <div class="price-hero">
+          <div class="price-tag">$1.00</div>
+          <span class="pill-tag">One-Time Price Across All Platforms</span>
+        </div>
+        <h2>Unlock the Game for $1</h2>
+        <p class="muted">
+          Fixed price on every device — Web, iOS, and Android.
+          Unlock full access to Level 1 and the global Top 10 Leaderboard.
+        </p>
+
+        <div class="rule-banner">
+          <span class="rule-icon">🎯</span>
+          <div>
+            <strong>Core Rule:</strong> To advance to Level 2, stop the timer <strong>twice</strong> within a maximum error of <strong>1.00 second</strong>.
+          </div>
+        </div>
+
+        <div class="platform-grid">
+          <button class="platform-chip active" data-platform="web" type="button">
+            <span>🌐 Web</span>
+            <strong>$1.00</strong>
+          </button>
+          <button class="platform-chip" data-platform="ios" type="button">
+            <span>🍎 iOS App</span>
+            <strong>$1.00</strong>
+          </button>
+          <button class="platform-chip" data-platform="android" type="button">
+            <span>🤖 Android</span>
+            <strong>$1.00</strong>
+          </button>
+        </div>
+
+        <button id="unlockGameBtn" class="btn btn-primary btn-lg" type="button">
+          <span>Pay $1.00 &amp; Start</span>
+        </button>
+        <p class="tiny-note">Demo Mode: Clicking unlocks $1 access instantly (connect Stripe / IAP in production).</p>
+      </section>
+
+      <!-- 3. LEVEL 1 GAME WORKSPACE (Left: Dynamic back1.jpeg | Right: Game & Start Button) -->
+      <div id="gameWorkspace" class="game-workspace hidden">
+        <aside id="dynamicArtCard" class="dynamic-art-card">
+          <div class="art-frame">
+            <img src="/back1.jpeg" alt="Reflex Combo" class="dynamic-art-img" />
+            <video id="sceneVideo" class="scene-video hidden" playsinline preload="metadata"></video>
+            <!-- Illustrated Scene transition for the ending animation -->
+            <div id="cutsceneEnv3" class="cutscene-env cutscene-env-night">
+              <div class="env-scene-wrap env-pan-3">
+                <img src="/scene3_campfire.jpg" alt="Campfire Friends" class="env-bg-img" />
+                <div class="saloon-doorway">
+                  <div class="saloon-doorway-bg"></div>
+                  <div class="saloon-door-panel saloon-door-left"></div>
+                  <div class="saloon-door-panel saloon-door-right"></div>
+                </div>
+              </div>
+              <canvas id="campfireCanvas" class="campfire-canvas"></canvas>
+            </div>
+            <!-- Dynamic overlays aligned to details inside back1.jpeg -->
+            <div class="fx-combo-shimmer"></div>
+            <div class="fx-reticle fx-reticle-1"></div>
+            <div class="fx-reticle fx-reticle-2"></div>
+            <div class="fx-muzzle fx-muzzle-1"></div>
+            <div class="fx-muzzle fx-muzzle-2"></div>
+            <div class="fx-tap fx-tap-1"></div>
+            <div class="fx-tap fx-tap-2"></div>
+            <div class="fx-tap fx-tap-3"></div>
+            <div class="fx-spark fx-spark-1"></div>
+            <div class="fx-spark fx-spark-2"></div>
+            <div class="fx-spark fx-spark-3"></div>
+            <!-- Bullet tracer & target impact layers -->
+            <svg class="bullet-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+              <line id="bulletLine1" class="bullet-tracer" x1="55.5" y1="58" x2="28.5" y2="28.5" />
+              <line id="bulletLine2" class="bullet-tracer" x1="64.5" y1="68.5" x2="65" y2="34.5" />
+            </svg>
+            <div id="impactBurst1" class="impact-burst impact-1">💥</div>
+            <div id="impactBurst2" class="impact-burst impact-2">💥</div>
+            <!-- Live Cutscene Dialogue Overlay on back1.jpeg -->
+            <div id="artSpeechOverlay" class="art-speech-overlay hidden">
+              <div id="frogSpotlight" class="speaker-spotlight spotlight-frog"></div>
+              <div id="playerSpotlight" class="speaker-spotlight spotlight-player"></div>
+              <div id="artSpeechBubble" class="art-speech-bubble from-friend">
+                <div class="cs-speaker-row">
+                  <span id="csSpeakerName" class="cs-speaker-name">Friend Frog</span>
+                  <span class="cs-voice-wave">
+                    <i></i><i></i><i></i>
+                  </span>
+                </div>
+                <p id="csDialogueText" class="cs-dialogue-text"></p>
+              </div>
+            </div>
+            <div class="art-vignette"></div>
+            <div class="cinema-bar cinema-bar-top"></div>
+            <div class="cinema-bar cinema-bar-bottom"></div>
+            <div id="impactStamp" class="impact-stamp hidden">BULLSEYE!</div>
+            <div class="art-floating-badge" id="artStatusBadge">
+              <span class="art-dot"></span>
+              <span id="artStatusText">Ready to draw?</span>
+            </div>
+          </div>
+        </aside>
+
+        <section id="gameSection" class="card game-card">
+          <div class="game-top">
+            <div class="top-badges">
+              <span id="levelBadge" class="pill-tag">Level 1</span>
+              <span id="hitsBadge" class="hits-pill">Hits: 0 / 2</span>
+              <span id="duelChambers" class="duel-chambers" aria-label="Shots">
+                <i class="chamber-dot"></i>
+                <i class="chamber-dot"></i>
+              </span>
+            </div>
+            <span id="toleranceBadge" class="tolerance-pill">Limit: ≤ 1.00s (2x)</span>
+          </div>
+
+          <!-- Prominent Rule Banner -->
+          <div class="rule-banner">
+            <span class="rule-icon">⚡</span>
+            <div>
+              <strong>Level 2 Rule:</strong> Stop the timer <strong>twice</strong> within <strong>1.00s</strong> error!
+            </div>
+          </div>
+
+          <!-- State A: Prompt with target number -->
+          <div id="statePrompt" class="game-stage">
+            <p class="stage-label">Target — stop at:</p>
+            <div class="target-frame">
+              <div id="targetDisplay" class="target-number">10 sec</div>
+            </div>
+            <p class="stage-hint">
+              Once you confirm, the timer runs <strong>invisibly in the background</strong>.
+              Count in your head and stop right on time!
+            </p>
+            <button id="confirmStartBtn" class="btn btn-primary btn-action" type="button">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Confirm — Start</span>
+            </button>
+          </div>
+
+          <!-- State B: Hidden Background Timer Running -->
+          <div id="stateRunning" class="game-stage hidden">
+            <div class="chronograph-wrap">
+              <div class="chrono-orbit"></div>
+              <div class="pulse-ring"></div>
+              <div class="pulse-core">
+                <span class="chrono-dot"></span>
+              </div>
+            </div>
+            <p class="running-title">Timer Running Blind</p>
+            <p id="runningTargetHint" class="stage-hint">Target: <strong>10 sec</strong> • Time Hidden</p>
+
+            <button id="stopTimerBtn" class="btn-stop-trigger" type="button">
+              <span class="stop-inner">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="3"></rect></svg>
+                <span>STOP!</span>
+              </span>
+            </button>
+          </div>
+
+          <!-- State C: Result (Miss) -->
+          <div id="stateResult" class="game-stage hidden">
+            <div id="resultIcon" class="result-badge">⏱️</div>
+            <div id="resultRankPill" class="result-rank-pill hidden">⚡ Master</div>
+            <h2 id="resultTitle" class="result-title">Result</h2>
+
+            <div class="accuracy-meter">
+              <div class="accuracy-labels">
+                <span>Accuracy (Limit: ≤ 1.00s)</span>
+                <span id="accuracyStatusTag" class="acc-tag">—</span>
+              </div>
+              <div class="accuracy-track">
+                <div id="accuracyFill" class="accuracy-fill"></div>
+              </div>
+            </div>
+
+            <div class="result-metrics">
+              <div class="metric-box">
+                <span>Target</span>
+                <strong id="resTarget">10.00s</strong>
+              </div>
+              <div class="metric-box">
+                <span>Your Time</span>
+                <strong id="resActual">0.00s</strong>
+              </div>
+              <div class="metric-box">
+                <span>Error</span>
+                <strong id="resDiff">0.00s</strong>
+              </div>
+            </div>
+            <p id="resultMessage" class="stage-hint"></p>
+            <button id="nextActionBtn" class="btn btn-primary btn-action" type="button">
+              <span>Next Attempt</span>
+            </button>
+          </div>
+
+          <!-- State C2: Video Episode before Ending Cutscene -->
+          <div id="stateVideo" class="game-stage hidden">
+            <div class="result-badge">🎬</div>
+            <span class="pill-tag">🎬 Video Episode</span>
+            <h2 class="result-title story-heading">Before the Finale</h2>
+            <p class="stage-hint">
+              2 / 2 accurate shots! Watch the video episode on stage — the final cutscene unlocks next.
+            </p>
+            <button id="skipVideoBtn" class="btn btn-primary btn-action" type="button">
+              <span>Skip / Continue →</span>
+            </button>
+          </div>
+
+          <!-- State D: Animated Cutscene (plays on the left back1.jpeg photo) -->
+          <div id="stateStory" class="game-stage hidden">
+            <div class="result-badge">🎬</div>
+            <span class="pill-tag">✨ 2 / 2 Accurate Shots!</span>
+            <h2 class="result-title story-heading">Friend Saved</h2>
+            <p class="stage-hint">
+              Your lightning reflex blasted the target out of the sky — watch the dialogue on stage!
+            </p>
+            <div class="cs-beat-dots story-dots-card">
+              <span class="cs-dot active" data-beat="0"></span>
+              <span class="cs-dot" data-beat="1"></span>
+              <span class="cs-dot" data-beat="2"></span>
+            </div>
+            <button id="finishStoryBtn" class="btn btn-primary btn-action" type="button">
+              <span>Continue</span>
+            </button>
+          </div>
+
+          <!-- State E: Level Complete / 2-Hour Cooldown -->
+          <div id="stateCooldown" class="game-stage hidden">
+            <div class="result-badge">🏆</div>
+            <h2 class="result-title cooldown-title">Level 1 Complete!</h2>
+            <div class="cooldown-message-box">
+              Great reaction! You can continue playing in 2 hours. Good luck!
+            </div>
+            <div class="cooldown-timer-card">
+              <span>Next play available in</span>
+              <strong id="cooldownTimerDisplay">02:00:00</strong>
+            </div>
+            <button id="cooldownAdBtn" class="btn btn-ghost" type="button">
+              <span>🎬 Watch a 15s Ad — Reduce Cooldown by 30 Minutes!</span>
+            </button>
+            <p id="cooldownAdStatus" class="tiny-note hidden"></p>
+          </div>
+        </section>
+      </div>
+
+      <!-- 4. PROFILE & TOP 10 LEADERBOARD SCREEN -->
+      <section id="profileSection" class="profile-layout hidden">
+        <div class="card profile-card">
+          <div class="card-header-row">
+            <div>
+              <span class="pill-tag">Profile</span>
+              <h2 id="profileEmail">user@example.com</h2>
+            </div>
+            <span id="profilePaidBadge" class="paid-pill">$1.00 Paid</span>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-item">
+              <span>Best Accuracy</span>
+              <strong id="statBest">—</strong>
+            </div>
+            <div class="stat-item">
+              <span>Total Attempts</span>
+              <strong id="statTotal">0</strong>
+            </div>
+            <div class="stat-item">
+              <span>Levels Cleared</span>
+              <strong id="statWins">0</strong>
+            </div>
+          </div>
+
+          <h3 class="sub-heading">Recent Attempts</h3>
+          <div id="recentList" class="recent-list">
+            <p class="muted-small">No attempts yet.</p>
+          </div>
+        </div>
+
+        <div class="card leaderboard-card">
+          <div class="card-header-row">
+            <div>
+              <span class="pill-tag">Top 10 Leaderboard</span>
+              <h2>Closest to Target</h2>
+            </div>
+            <button id="refreshLbBtn" class="btn btn-ghost" type="button">Refresh</button>
+          </div>
+
+          <div class="lb-table-wrap">
+            <table class="lb-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Player</th>
+                  <th>Target</th>
+                  <th>Time</th>
+                  <th>Error</th>
+                </tr>
+              </thead>
+              <tbody id="leaderboardBody">
+                <tr>
+                  <td colspan="5" class="muted-small center">Loading...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <audio id="bgMusic" src="/sound/soundtrack.mp3" loop preload="auto"></audio>
+  <script src="/sound/audio-manager.js"></script>
+  <script src="/levels.js"></script>
+  <script src="/shared/ads.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

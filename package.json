@@ -1,0 +1,17 @@
+{
+  "name": "try-game-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TRY — Precision reaction-timing game with Wild West & Frog Soccer levels, SQLite backend, and Admin Panel",
+  "main": "start-all.js",
+  "scripts": {
+    "start": "node start-all.js",
+    "level1": "node level1/server.js",
+    "admin": "node admin/admin-server.js",
+    "install:level1": "npm --prefix level1 install",
+    "check": "node --check start-all.js && node --check level1/server.js && node --check level1/db.js && node --check level1/ad-config.js && node --check level1/public/app.js && node --check level1/public/levels.js && node --check level2/app.js && node --check level2/level2.js && node --check shared/ads.js && node --check sound/audio-manager.js && node --check admin/admin-server.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}

@@ -54,8 +54,17 @@
   };
   const FADE_SEC = 0.15;
   let muted = false;
+  let masterVol = 1;
+  let musicVol = 1;
+  let sfxVol = 1;
   const active = new Set();
   const pending = new Set(); // timers of effects that have not started yet
+  const loops = new Map();
+  let audioContext = null;
+  const SFX_MAX = 4; // max concurrent one-shot SFX (stop oldest)
+  const PITCH_VAR = 0.05; // ±5% pitch randomisation on repeats
+  const MUSIC_DUCK = 0.3; // bgMusic volume while an important SFX plays
+  const IMPORTANT_SFX = new Set(['gunshot','impact','ballKick','goalNet','whistle','ricochet','cock']);
 
   function later(fn, delay) {
     const id = window.setTimeout(() => { pending.delete(id); fn(); }, delay);
@@ -66,18 +75,45 @@
   function stopEffects() {
     pending.forEach((id) => window.clearTimeout(id));
     pending.clear();
-    active.forEach((audio) => audio.pause());
+    active.forEach((audio) => { try { audio.pause(); } catch (_) {} });
     active.clear();
+    loops.forEach((audio) => { try { audio.pause(); audio.currentTime = 0; } catch (_) {} });
+    loops.clear();
   }
-  const loops = new Map();
-  let audioContext = null;
+
+  function clampVol(v) { return Math.max(0, Math.min(1, v)); }
+
+  function applyVolumes() {
+    active.forEach((audio) => {
+      const base = audio._base ?? audio.volume;
+      audio.volume = clampVol(base * sfxVol * masterVol);
+    });
+    loops.forEach((audio) => {
+      const base = audio._base ?? audio.volume;
+      audio.volume = clampVol(base * sfxVol * masterVol);
+    });
+    applyMusic();
+  }
+
+  function applyMusic() {
+    const bm = document.getElementById('bgMusic');
+    if (!bm) return;
+    const base = bm._base ?? bm.volume;
+    bm.volume = clampVol(base * musicVol * masterVol);
+  }
+
+  function setMasterVolume(v) { masterVol = clampVol(v); applyVolumes(); }
+  function setMusicVolume(v) { musicVol = clampVol(v); applyMusic(); }
+  function setSfxVolume(v) { sfxVol = clampVol(v); applyVolumes(); }
 
   function makeAudio(key, volume, loop = false) {
     const file = FILES[key];
     if (!file) return null;
     const audio = new Audio(ROOT + file);
     audio.preload = 'auto';
-    audio.volume = Math.max(0, Math.min(1, volume));
+    const vol = clampVol((volume ?? 0.65) * sfxVol * masterVol);
+    audio.volume = vol;
+    audio._base = vol;
     audio.loop = loop;
     return audio;
   }
@@ -90,11 +126,29 @@
     const base = audio.volume;
     const start = () => {
       if (muted) return;
+      // Concurrency cap: stop the oldest one-shot if we're at the limit.
+      while (active.size >= SFX_MAX) {
+        const oldest = active.values().next().value;
+        try { oldest.pause(); } catch (_) {}
+        active.delete(oldest);
+      }
       active.add(audio);
+      // Pitch randomisation on repeats so rapid SFX don't "machine-gun".
+      try { audio.playbackRate = 1 + (Math.random() - 0.5) * 2 * PITCH_VAR; } catch (_) {}
       const done = () => { audio.pause(); active.delete(audio); };
       audio.addEventListener('ended', () => active.delete(audio), { once: true });
       audio.addEventListener('error', () => active.delete(audio), { once: true });
       if (from) audio.currentTime = from;
+      // Duck background music under important gameplay SFX so cues stay readable.
+      if (IMPORTANT_SFX.has(key)) {
+        const bm = document.getElementById('bgMusic');
+        if (bm) {
+          const saved = clampVol(bm._base ?? bm.volume);
+          bm.volume = clampVol(saved * MUSIC_DUCK);
+          const restoreMs = ((CLIPS[key] && CLIPS[key][1]) || 1) * 1000 + 250;
+          window.setTimeout(() => { bm.volume = clampVol(saved * musicVol * masterVol); }, restoreMs);
+        }
+      }
       if (length) {
         // Fade out and stop at the end of the clip
         audio.addEventListener('playing', () => {
@@ -145,6 +199,7 @@
       if (muted) audio.pause();
       else audio.play().catch(() => {});
     }
+    applyVolumes();
   }
 
   function tone(frequencies, duration = 0.18, type = 'sine', volume = 0.045) {
@@ -244,6 +299,11 @@
       note(c, 659.25, 0.09, 0.14, { type: 'triangle', volume: 0.12 });
       note(c, 783.99, 0.18, 0.32, { type: 'triangle', volume: 0.14 });
     },
+    // Falling-pitch fail stinger (rising = good, falling = bad).
+    fail: (c) => [261.63, 220, 185, 155.56, 130.81].forEach((f, i) =>
+      note(c, f, i * 0.09, 0.22, { type: 'sawtooth', volume: 0.09, to: f * 0.7 })),
+    // Soft, non-countable tension drone for the hidden-timer running state.
+    tension: (c) => note(c, 145, 0, 2.2, { type: 'sine', volume: 0.018 }),
     // western
     horseHooves: (c) => [0, 0.11, 0.22, 0.45, 0.56, 0.67, 0.9, 1.01, 1.12].forEach((t) => {
       noise(c, t, 0.07, { volume: 0.2, freq: 700 });
@@ -286,6 +346,8 @@
     saloonAmbience: () => 2400,
     // Deliberately irregular, so it cannot be used to count seconds in the blind timer
     heartbeat: () => 650 + Math.random() * 600,
+    // Very slow, soft tension drone; cannot be used to count seconds.
+    tension: () => 2300 + Math.random() * 700,
   };
 
   function synthLoop(name, isAudible = () => true) {
@@ -303,8 +365,8 @@
   }
 
   // Click and hover sounds for every button, including ones created later (ad overlay).
-  // Start/stop have their own cues (revolver, kick), so they stay without a click.
-  const OWN_CUE = ['confirmStartBtn', 'stopTimerBtn'];
+  // confirmStartBtn / stopTimerBtn now also get a click so the critical inputs acknowledge.
+  const OWN_CUE = [];
   document.addEventListener('click', (e) => {
     const button = e.target.closest && e.target.closest('button');
     if (button && !OWN_CUE.includes(button.id)) window.GameAudio.synth('click');
@@ -315,5 +377,5 @@
     if (button && !button.disabled && !button.contains(e.relatedTarget)) window.GameAudio.synth('hover');
   });
 
-  window.GameAudio = { play, loop, stopLoop, setMuted, tone, synth, synthLoop, stopSynthLoop, stopEffects, playing: () => active.size, isMuted: () => muted };
+  window.GameAudio = { play, loop, stopLoop, setMuted, setMasterVolume, setMusicVolume, setSfxVolume, tone, synth, synthLoop, stopSynthLoop, stopEffects, playing: () => active.size, isMuted: () => muted };
 })();

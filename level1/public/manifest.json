@@ -1,0 +1,16 @@
+{
+  "name": "TRY — Timing Game",
+  "short_name": "TRY",
+  "description": "Precision timing reaction game — $1 across all platforms",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090b10",
+  "theme_color": "#6366f1",
+  "icons": [
+    {
+      "src": "/game-icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

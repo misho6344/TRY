@@ -4,19 +4,19 @@
 //   Level 2 game  -> http://localhost:3002
 //
 // Run from the project root:  node start-all.js
-// Requires `npm install` to have been run once inside the "დონე1" folder.
+// Requires `npm install` to have been run once inside the "level1" folder.
 
 const path = require('path');
 const fs = require('fs');
 const { spawn } = require('child_process');
 
 const root = __dirname;
-const lvl1Dir = path.join(root, 'დონე1');
-const lvl2Dir = path.join(root, 'დონე2');
+const lvl1Dir = path.join(root, 'level1');
+const lvl2Dir = path.join(root, 'level2');
 const adminDir = path.join(root, 'admin');
 
 if (!fs.existsSync(path.join(lvl1Dir, 'node_modules', 'express'))) {
-  console.error('Missing dependencies. Run "npm install" inside the "დონე1" folder first.');
+  console.error('Missing dependencies. Run "npm install" inside the "level1" folder first.');
   process.exit(1);
 }
 
@@ -42,6 +42,7 @@ run('admin', adminDir, process.execPath, ['admin-server.js']);
 const express = require(path.join(lvl1Dir, 'node_modules', 'express'));
 const level2App = express();
 level2App.use('/sound', express.static(path.join(root, 'sound')));
+level2App.use('/shared', express.static(path.join(root, 'shared')));
 level2App.use(express.static(lvl2Dir));
 level2App.listen(3002, () => {
   console.log('[level 2] running at http://localhost:3002');
